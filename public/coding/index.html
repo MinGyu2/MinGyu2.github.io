@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; object-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; script-src &#39;self&#39; &#39;wasm-unsafe-eval&#39;; style-src &#39;self&#39; &#39;unsafe-inline&#39;; img-src &#39;self&#39; data: blob:; worker-src &#39;self&#39; blob:; connect-src &#39;self&#39; https://mq-cdn-server.sag02094.workers.dev">
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="Serverless browser IDE: Python, Rust, C, and C++ run entirely in your browser." />
+    <title>WASM IDE</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23161b22'/%3E%3Cpath d='M9 11l-4 5 4 5M23 11l4 5-4 5M18 8l-4 16' stroke='%2358a6ff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-DLAPq4sH.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Ai3gewUh.css">
+  </head>
+  <body>
+    <div id="app" class="app" aria-busy="true">
+      <header class="toolbar" role="toolbar" aria-label="IDE controls" data-i18n-aria-label="toolbar.aria">
+        <div class="tb-group">
+          <span class="brand" aria-hidden="true">⟨/⟩</span>
+          <label class="visually-hidden" for="language-select" data-i18n="toolbar.language">Language</label>
+          <select id="language-select" class="select" title="Language (Space l in Vim)" data-i18n-title="toolbar.languageTitle">
+            <option value="python">Python</option>
+            <option value="rust">Rust</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+          </select>
+        </div>
+        <div class="tb-group tb-actions">
+          <button id="btn-build" class="btn" type="button" title="Build code (Ctrl/⌘+Shift+Enter)" aria-label="Build" data-i18n-title="toolbar.buildTitle" data-i18n-aria-label="toolbar.build">
+            <svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M9.5 2.5l4 4-1.5 1.5-1-1-5.5 5.5a1.4 1.4 0 01-2-2L9 5l-1-1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="lbl" data-i18n="toolbar.build">Build</span>
+          </button>
+          <button id="btn-run" class="btn btn-primary" type="button" title="Run (Ctrl/⌘+Enter)" aria-label="Run" data-i18n-title="toolbar.runTitle" data-i18n-aria-label="toolbar.run">
+            <svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M4.5 2.8v10.4L13 8z" fill="currentColor"/></svg><span class="lbl" data-i18n="toolbar.run">Run</span>
+          </button>
+          <button id="btn-stop" class="btn btn-danger" type="button" title="Stop (Ctrl/⌘+Shift+X)" aria-label="Stop" data-i18n-title="toolbar.stopTitle" data-i18n-aria-label="toolbar.stop" disabled>
+            <svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="9" height="9" rx="1.2" fill="currentColor"/></svg><span class="lbl" data-i18n="toolbar.stop">Stop</span>
+          </button>
+          <button id="btn-save" class="btn" type="button" title="Save locally (Ctrl/⌘+S)" aria-label="Save" data-i18n-title="toolbar.saveTitle" data-i18n-aria-label="toolbar.save">
+            <svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 2.5h8l2 2v9H3z M5.5 2.5v3h5v-3 M5.5 13.5v-4h5v4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span class="lbl" data-i18n="toolbar.save">Save</span>
+          </button>
+        </div>
+        <div class="tb-group tb-status" aria-live="polite">
+          <button id="runtime-pill" class="pill" type="button" data-state="uninitialized" aria-haspopup="dialog" aria-controls="dlg-runtimes" aria-label="Manage runtimes">
+            <span class="dot" aria-hidden="true"></span><span id="runtime-pill-text">Idle</span>
+            <span class="runtime-pill-indicator" aria-hidden="true">▾</span>
+          </button>
+          <progress id="runtime-progress" class="progress" max="100" hidden></progress>
+        </div>
+        <div class="tb-group tb-right">
+          <button id="btn-memunit" class="btn btn-memunit" type="button" title="Memory unit for run results: Auto (click to switch to KB)" aria-label="Memory unit: Auto"><span class="lbl">Mem: Auto</span></button>
+          <button id="btn-vim" class="btn btn-toggle" type="button" aria-pressed="false" title="Toggle Vim mode" aria-label="Toggle Vim mode" data-i18n-aria-label="toolbar.vimToggleAria">
+            <span class="lbl">Vim</span>
+          </button>
+          <button id="btn-locale" class="btn btn-icon btn-locale" type="button" title="Interface language: English (click to switch to 한국어)" aria-label="Switch interface language" data-i18n="toolbar.locale" data-i18n-title="toolbar.localeTitle" data-i18n-aria-label="toolbar.localeAria">EN</button>
+          <button id="btn-palette" class="btn btn-icon" type="button" title="Command palette (Ctrl/⌘+K)" aria-label="Command palette" data-i18n-title="toolbar.paletteTitle" data-i18n-aria-label="toolbar.palette"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M2.5 4.5l3 3.5-3 3.5M7.5 12h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button id="btn-settings" class="btn btn-icon" type="button" title="Settings (Ctrl/⌘+,)" aria-label="Settings" data-i18n-title="toolbar.settingsTitle" data-i18n-aria-label="toolbar.settings"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <button id="btn-help" class="btn btn-icon" type="button" title="Keyboard shortcuts (F1)" aria-label="Keyboard shortcuts" data-i18n-title="toolbar.helpTitle" data-i18n-aria-label="toolbar.help">?</button>
+        </div>
+      </header>
+
+      <nav class="mobile-tabs" role="tablist" aria-label="Panels" data-i18n-aria-label="tabs.aria">
+        <button role="tab" type="button" data-panel="editor" aria-selected="true"><span data-i18n="tabs.code">Code</span></button>
+        <button role="tab" type="button" data-panel="stdin" aria-selected="false"><span data-i18n="tabs.input">Input</span></button>
+        <button role="tab" type="button" data-panel="output" aria-selected="false"><span data-i18n="tabs.output">Output</span><span class="tab-badge" id="output-badge" hidden></span></button>
+      </nav>
+
+      <main class="workspace" id="workspace">
+        <section class="pane pane-editor" id="pane-editor" aria-label="Editor" data-i18n-aria-label="pane.editor" data-panel="editor">
+          <div class="pane-header pane-header-tabs">
+            <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Open editor tabs" data-i18n-aria-label="editorTabs.stripAria"><div class="file-tab" role="tab" aria-selected="true" tabindex="0" data-key="python" data-primary="true"><span id="file-name" class="tab-name">main.py</span><span id="dirty-dot" class="dirty" aria-hidden="true" hidden>●</span></div></div>
+            <button id="btn-tab-add" class="btn btn-icon btn-small tab-add" type="button" title="Add a blank tab (Space t or :tabnew in Vim)" aria-label="New tab" data-i18n-title="editorTabs.newTitle" data-i18n-aria-label="editorTabs.new"><svg class="ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+            <select id="tab-select" class="select tab-select" title="Go to tab" aria-label="Go to tab" data-i18n-title="editorTabs.select" data-i18n-aria-label="editorTabs.select"><option value="python">main.py</option></select>
+            <span id="save-state" class="muted small" aria-live="polite" data-state="clean"></span>
+            <button id="btn-drafts" class="btn btn-small btn-drafts" type="button" hidden></button>
+          </div>
+          <div id="conflict-banner" class="conflict-banner" role="alert" hidden>
+            <p id="conflict-text" class="conflict-text"></p>
+            <div class="conflict-actions">
+              <button id="btn-conflict-saved" class="btn btn-small" type="button" data-i18n="conflict.useSaved">Use saved version</button>
+              <button id="btn-conflict-compare" class="btn btn-small" type="button" data-i18n="conflict.compare">Compare…</button>
+              <button id="btn-conflict-replace" class="btn btn-small" type="button" data-i18n="conflict.replace">Replace saved with mine…</button>
+            </div>
+          </div>
+          <div class="editor-host" id="editor"></div>
+        </section>
+
+        <div class="splitter splitter-v" id="split-main" role="separator" aria-orientation="vertical" aria-label="Resize editor and input/output panels" data-i18n-aria-label="pane.resizeMain" tabindex="0"></div>
+
+        <div class="io-column" id="io-column">
+          <section class="pane pane-stdin" id="pane-stdin" aria-label="Standard input" data-i18n-aria-label="pane.stdinAria" data-panel="stdin">
+            <div class="pane-header">
+              <label for="stdin" class="pane-title">stdin</label>
+              <span class="muted small" data-i18n="pane.stdinHint">predetermined input, sent to the program at start</span>
+            </div>
+            <textarea id="stdin" class="stdin" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Program input (one value per line)…" data-i18n-placeholder="pane.stdinPlaceholder"></textarea>
+            <div class="files" id="input-files">
+              <div class="files-head">
+                <span class="pane-title" data-i18n="files.title">Input files</span>
+                <span id="files-summary" class="muted small"></span>
+                <span class="spacer"></span>
+                <button id="btn-files-clear" class="btn btn-small" type="button" data-i18n="files.removeAll" hidden>Remove all</button>
+                <button id="btn-files-add" class="btn btn-small" type="button" title="Upload files the program can read from its working directory" data-i18n="files.add" data-i18n-title="files.addTitle">Add files…</button>
+                <input id="file-input" type="file" multiple hidden />
+              </div>
+              <p id="files-empty" class="files-empty muted small" data-i18n="files.empty">Files added here are copied into the program's working directory before each run, e.g. fopen("data.txt", "r") in C. Shared across languages. You can also drop files here.</p>
+              <ul id="file-list" class="file-list" aria-label="Input files" data-i18n-aria-label="files.title" hidden></ul>
+            </div>
+          </section>
+
+          <div class="splitter splitter-h" id="split-io" role="separator" aria-orientation="horizontal" aria-label="Resize input and output panels" data-i18n-aria-label="pane.resizeIo" tabindex="0"></div>
+
+          <section class="pane pane-output" id="pane-output" aria-label="Output" data-i18n-aria-label="pane.output" data-panel="output">
+            <div class="pane-header">
+              <span class="pane-title" data-i18n="pane.output">Output</span>
+              <span id="run-timer" class="badge" data-kind="running" hidden></span>
+              <span id="result-badge" class="badge" hidden></span>
+              <span class="spacer"></span>
+              <button id="btn-clear" class="btn btn-small" type="button" title="Clear output (Ctrl/⌘+Shift+L)" data-i18n="pane.clear" data-i18n-title="pane.clearTitle">Clear</button>
+            </div>
+            <div id="output" class="output" tabindex="0" role="log" aria-live="polite" aria-label="Program output" data-i18n-aria-label="pane.outputAria"></div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="statusbar" aria-label="Status bar" data-i18n-aria-label="statusbar.aria">
+        <span id="sb-language" class="sb-item">Python</span>
+        <span id="sb-mode" class="sb-item sb-mode" data-mode="standard">STANDARD</span>
+        <span id="sb-cursor" class="sb-item">Ln 1, Col 1</span>
+        <span id="sb-runtime" class="sb-item sb-grow">Runtime not loaded</span>
+        <button id="sb-resources" class="sb-item sb-button" type="button" aria-expanded="false" aria-controls="resources-panel">Resources · 0 B</button>
+        <span id="sb-offline" class="sb-item" hidden></span>
+        <span id="sb-isolation" class="sb-item"></span>
+        <span class="sb-item">UTF-8</span>
+      </footer>
+      <section id="resources-panel" class="resources-panel" role="region" aria-labelledby="resources-panel-title" hidden></section>
+    </div>
+
+    <dialog id="dlg-settings" class="dialog" aria-labelledby="dlg-settings-title"></dialog>
+    <dialog id="dlg-help" class="dialog dialog-wide" aria-labelledby="dlg-help-title"></dialog>
+    <dialog id="dlg-versions" class="dialog dialog-wide" aria-labelledby="dlg-versions-title"></dialog>
+    <dialog id="dlg-runtimes" class="dialog" aria-labelledby="dlg-runtimes-title">
+      <div class="dlg-head">
+        <h2 id="dlg-runtimes-title" data-i18n="runtimePanel.title">Runtime management</h2>
+      </div>
+      <div class="dlg-body">
+        <div id="runtime-panel-list" class="runtime-panel-list" role="list"></div>
+        <form method="dialog" class="form-actions runtime-panel-close">
+          <button class="btn" type="submit" data-i18n="versions.close">Close</button>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="dlg-palette" class="dialog dialog-palette" aria-label="Command palette" data-i18n-aria-label="toolbar.palette"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite" popover="manual" hidden></div>
+    <noscript>This IDE needs JavaScript and WebAssembly. · 이 IDE를 쓰려면 JavaScript와 WebAssembly가 필요합니다.</noscript>
+  </body>
+</html>

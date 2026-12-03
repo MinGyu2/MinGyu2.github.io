@@ -33,6 +33,7 @@ export const NAV_ITEMS = [
   { id: 'modules', href: '/categories/', label: 'Modules', ko: '지식 모듈 · 태그' },
   { id: 'projects', href: '/projects/', label: 'Projects', ko: '엔지니어링' },
   { id: 'lab', href: '/lab/', label: 'Exp Lab', ko: '실험실' },
+  { id: 'coding', href: '/coding/', label: 'Coding', ko: '웹 IDE' },
   { id: 'profile', href: '/about/', label: 'Profile', ko: '소개' },
 ] as const;
 
@@ -52,6 +53,7 @@ export const RESERVED_PREFIXES = [
   '/lab/',
   '/about/',
   '/experiments/',
+  '/coding/',
   '/pagefind/',
   '/_astro/',
   '/fonts/',
