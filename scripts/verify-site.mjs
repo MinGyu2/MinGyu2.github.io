@@ -151,8 +151,8 @@ ok(
   JSON.stringify(legend.map(({ id, count }) => ({ id, count }))) === JSON.stringify(expected) && legend.every((x) => x.count > 0),
   `legend shows exactly the populated modules in taxonomy order (${expected.map((m) => `${m.id} ${m.count}`).join(', ')})`,
 );
-const total = /TOTAL LOGS<\/dt>\s*<dd[^>]*>(\d+)</.exec(home)?.[1];
-ok(Number(total) === posts.length, `dashboard TOTAL LOGS = ${total}`);
+const total = /data-stat="posts"[^>]*>(\d+)</.exec(home)?.[1];
+ok(Number(total) === posts.length, `home post count = ${total}`);
 const archiveCount = (readFileSync(join(DIST, 'posts', 'index.html'), 'utf8').match(/<li\s+data-log-item/g) ?? []).length;
 ok(archiveCount === posts.length, `archive lists every post: ${archiveCount}`);
 const cats = readFileSync(join(DIST, 'categories', 'index.html'), 'utf8');
