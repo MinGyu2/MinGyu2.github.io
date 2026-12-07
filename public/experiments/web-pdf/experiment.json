@@ -1,0 +1,16 @@
+{
+  "title": "Web PDF Tools",
+  "description": "PDF 뷰어, 분할·병합·페이지 정리, PDF↔이미지 변환, 텍스트·정보 추출을 파일 업로드 없이 브라우저 안에서 처리하는 PDFium(WebAssembly) 기반 PDF 도구 모음",
+  "version": "0.1.0",
+  "tags": [
+    "React",
+    "TypeScript",
+    "PDFium",
+    "WebAssembly",
+    "Web Worker",
+    "PDF"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "requiresCrossOriginIsolation": false
+}

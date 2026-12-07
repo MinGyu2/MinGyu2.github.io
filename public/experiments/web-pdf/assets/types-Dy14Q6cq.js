@@ -1,0 +1,1 @@
+function e(e){return e.pages.map((t,n)=>({key:`${e.docId}:${n}`,docId:e.docId,pageIndex:n,width:t.width,height:t.height,rotation:0}))}export{e as t};
