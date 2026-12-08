@@ -1,0 +1,16 @@
+{
+  "title": "Image to Text",
+  "description": "브라우저에서 이미지 속 한글·영어·일본어를 인식하고 이미지 위에서 바로 선택할 수 있는 OCR 도구",
+  "version": "0.1.0",
+  "tags": [
+    "React",
+    "TypeScript",
+    "Tesseract.js",
+    "WebAssembly",
+    "Web Worker",
+    "OCR"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "requiresCrossOriginIsolation": false
+}

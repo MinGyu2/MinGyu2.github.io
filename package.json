@@ -16,7 +16,9 @@
     "verify": "npm run verify:site && npm run verify:migration && npm run test:experiments",
     "verify:site": "node scripts/verify-site.mjs",
     "verify:migration": "node scripts/verify-migration.mjs",
-    "test:experiments": "node scripts/test-experiments.mjs"
+    "test:experiments": "node scripts/test-experiments.mjs",
+    "sync:image-to-text": "bash scripts/sync-image-to-text.sh",
+    "watch:image-to-text": "bash scripts/sync-image-to-text.sh --watch"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",
