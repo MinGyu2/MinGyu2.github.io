@@ -16,11 +16,11 @@
  *
  * Placeholders are replaced at build time by the Vite plugin in vite.config.ts.
  */
-const BUILD_ID = "c5ebf30ef321";
+const BUILD_ID = "ddbebc1e54e0";
 const SCOPED_APP_CACHE_PREFIX = "wasm-ide-scoped-app-";
 const RUNTIME_CACHE = "wasm-ide-runtime-v2";
 const RUNTIME_ORIGIN = "https://mq-cdn-server.sag02094.workers.dev";
-const PRECACHE = ["THIRD_PARTY_LICENSES.txt","assets/app-CNvz2s3T.js","assets/brotli-dec-wasm-DMd6ttgw.js","assets/brotli_dec_wasm_bg-BK3DOf3U.wasm","assets/clang.worker-CVQJvJcJ.js","assets/dist-D3MfJoOA.js","assets/index-Ai3gewUh.css","assets/index-DLAPq4sH.js","assets/python.worker-C7L8CcVQ.js","assets/rust-build.worker-DXJ7HOAz.js","assets/rust-thread.worker-BNufqPRC.js","assets/rust.worker-DjUMJ87N.js","assets/rustc-process.worker-BEcdlsBv.js","assets/wasi-run.worker-Cv6UiCC_.js","index.html"];
+const PRECACHE = ["THIRD_PARTY_LICENSES.txt","assets/app--ZucHx_O.js","assets/brotli-dec-wasm-DMd6ttgw.js","assets/brotli_dec_wasm_bg-BK3DOf3U.wasm","assets/clang.worker-XNgOo7XG.js","assets/compiler.wasm-runtime-LOzXE1eS.js","assets/dist-BACIbgKh.js","assets/dist-s_dHV3jt.js","assets/editor-vendor-ohYifFYt.js","assets/index-Ai3gewUh.css","assets/index-D6w3I7wq.js","assets/java-build.worker-Ft-gCys1.js","assets/java-run.worker-DKZNDAPS.js","assets/python.worker-BnJSFQ10.js","assets/rust-build.worker-DWvnRzi_.js","assets/rust-thread.worker-BNufqPRC.js","assets/rust.worker-B1G6quyj.js","assets/rustc-process.worker-BEcdlsBv.js","assets/wasi-run.worker-Cv6UiCC_.js","index.html"];
 const rawScope = new URL(self.registration.scope);
 const normalizedScope = `${rawScope.origin}${rawScope.pathname.endsWith("/") ? rawScope.pathname : `${rawScope.pathname}/`}`;
 const scope = new URL(normalizedScope);
