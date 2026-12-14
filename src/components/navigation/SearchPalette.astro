@@ -1,8 +1,9 @@
 ---
 /**
  * Ctrl/Cmd + K command palette. Static quick links (pages, categories, tags,
- * projects, experiments) come from /search-index.json; article full-text
- * results come from Pagefind. Both load only when the palette is first opened.
+ * projects, experiments) and every post's title/tags come from /search-index.json;
+ * article full-text results come from Pagefind, with a title/tag fallback when it
+ * cannot be loaded. Both load only when the palette is first opened.
  */
 ---
 <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-dialog-title">
@@ -38,10 +39,13 @@
       <div class="search-results-wrap">
         <ul id="search-results" role="listbox" aria-label="검색 결과"></ul>
         <p id="search-status" class="search-status" role="status" aria-live="polite"></p>
+        <div class="search-retry-wrap">
+          <button type="button" id="search-retry" class="btn-outline px-3 py-1.5 text-sm rounded" hidden>본문 검색 다시 시도</button>
+        </div>
       </div>
       <div class="px-4 py-2 bg-inset border-t b-circuit-soft flex items-center justify-between gap-3 text-micro font-mono-code t-muted">
         <span class="search-hints">↑↓ 이동 · Enter 열기 · ESC 닫기</span>
-        <span id="search-count">0 RESULTS</span>
+        <span id="search-count">0개 결과</span>
       </div>
     </div>
   </div>
@@ -91,6 +95,17 @@
   }
   .search-status:empty {
     display: none;
+  }
+  .search-retry-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 0 1rem;
+  }
+  .search-retry-wrap:has(> [hidden]) {
+    display: none;
+  }
+  #search-retry {
+    margin-bottom: 1rem;
   }
   .search-status {
     padding: 1.5rem 1rem;

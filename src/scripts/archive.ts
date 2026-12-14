@@ -1,13 +1,36 @@
 /**
- * Dev Logs archive filters. All posts are static HTML; this only hides items.
+ * Dev Logs archive filters. All posts are static HTML; this only hides and orders items.
  *
  * URL state (shareable): ?module=&submodule=&tag=&q=  plus  ?series=  and the legacy ?category=.
  * - Changing the primary module clears an incompatible submodule.
  * - ?submodule= alone implies its module (submodule IDs are globally unique).
  * - Links from other pages carry only their own filter, so an old keyword never leaks
  *   into a new view, while combinations chosen here are kept.
+ * - A series is listed in series order (1 → N). The DOM itself is reordered (not CSS
+ *   `order`), so keyboard and screen-reader order match what is shown, and the page
+ *   limit applies after sorting.
+ * - Return to the list: the current list URL, the number of posts revealed with
+ *   "더 보기" and the scroll position are kept in history.state (browser back) and in
+ *   sessionStorage (the article's "목록으로" link, see article.ts).
  */
+import { ARCHIVE_RESTORE_KEY, ARCHIVE_RETURN_KEY } from './archive-return';
+
 const PAGE_SIZE = 20;
+
+interface ReturnState {
+  url: string;
+  limit: number;
+  scrollY: number;
+}
+
+function readReturn(): ReturnState | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(ARCHIVE_RETURN_KEY) ?? 'null') as ReturnState | null;
+    return v && typeof v.url === 'string' && Number.isFinite(v.limit) && Number.isFinite(v.scrollY) ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 export function initArchive() {
   const list = document.getElementById('log-list');
@@ -19,8 +42,12 @@ export function initArchive() {
   const fulltext = document.getElementById('log-fulltext');
   const subGroup = document.getElementById('log-sub-group');
   const extra = document.getElementById('log-extra-chips');
+  const reset = document.getElementById('log-reset') as HTMLButtonElement | null;
+  const advancedToggle = document.getElementById('log-advanced-toggle') as HTMLButtonElement | null;
+  const advanced = document.getElementById('log-advanced');
   const moduleChips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-module]'));
   const subChips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-submodule]'));
+  /** Server order: newest first. */
   const items = Array.from(document.querySelectorAll<HTMLLIElement>('[data-log-item]'));
   if (!list || !q || !tagSelect) return;
 
@@ -30,14 +57,14 @@ export function initArchive() {
   };
   const validModules = new Set(moduleChips.map((c) => c.dataset.filterModule ?? ''));
   const subToModule = new Map(subChips.map((c) => [c.dataset.filterSubmodule ?? '', c.dataset.module ?? '']));
-  const validTags = new Set(Array.from(tagSelect.options).map((o) => o.value));
+  const tagLabels = new Map(Array.from(tagSelect.options).map((o) => [o.value, o.dataset.label ?? o.value]));
 
   const params = new URLSearchParams(location.search);
   const pick = (v: string | null, ok: (x: string) => boolean) => (v && ok(v) ? v : '');
   const state = {
     module: pick(params.get('module'), (v) => validModules.has(v)),
     submodule: pick(params.get('submodule'), (v) => subToModule.has(v)),
-    tag: pick(params.get('tag'), (v) => validTags.has(v)),
+    tag: pick(params.get('tag'), (v) => v !== '' && tagLabels.has(v)),
     category: pick(params.get('category'), (v) => !!labels.category?.[v]),
     series: pick(params.get('series'), (v) => !!labels.series?.[v]),
     q: params.get('q') ?? '',
@@ -51,6 +78,28 @@ export function initArchive() {
   q.value = state.q;
   tagSelect.value = state.tag;
 
+  const listUrl = () => location.pathname + location.search;
+
+  // Restore "더 보기" and scroll: browser back/reload (history.state) or the article's back link.
+  let restoreScroll: number | null = null;
+  const fromHistory = (history.state as { archive?: ReturnState } | null)?.archive;
+  let restoreFlag = false;
+  try {
+    restoreFlag = sessionStorage.getItem(ARCHIVE_RESTORE_KEY) === '1';
+    sessionStorage.removeItem(ARCHIVE_RESTORE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+  const saved = fromHistory?.url === listUrl() ? fromHistory : restoreFlag ? readReturn() : null;
+  if (saved && saved.url === listUrl()) {
+    state.limit = Math.max(PAGE_SIZE, Math.ceil(saved.limit / PAGE_SIZE) * PAGE_SIZE);
+    restoreScroll = saved.scrollY;
+  }
+
+  function snapshot(): ReturnState {
+    return { url: listUrl(), limit: state.limit, scrollY: Math.round(window.scrollY) };
+  }
+
   function syncUrl() {
     const p = new URLSearchParams();
     if (state.module) p.set('module', state.module);
@@ -60,34 +109,64 @@ export function initArchive() {
     if (state.category) p.set('category', state.category);
     if (state.q.trim()) p.set('q', state.q.trim());
     const qs = p.toString();
-    history.replaceState(null, '', qs ? `${location.pathname}?${qs}` : location.pathname);
+    const url = qs ? `${location.pathname}?${qs}` : location.pathname;
+    history.replaceState({ archive: { url, limit: state.limit, scrollY: Math.round(window.scrollY) } }, '', url);
+  }
+
+  /** Remember where the reader left the list (called before leaving for an article). */
+  function remember() {
+    const s = snapshot();
+    history.replaceState({ archive: s }, '', s.url);
+    try {
+      sessionStorage.setItem(ARCHIVE_RETURN_KEY, JSON.stringify(s));
+    } catch {
+      /* storage unavailable: browser back still works through history.state */
+    }
   }
 
   function renderExtraChips() {
     if (!extra) return;
     extra.replaceChildren();
-    const add = (prefix: string, text: string, clear: () => void) => {
+    const add = (prefix: string, text: string, clear: () => void, tone = 'legacy') => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'filter-chip legacy';
-      b.textContent = `${prefix}: ${text} ×`;
-      b.setAttribute('aria-label', `${prefix} 필터 해제: ${text}`);
+      b.className = `filter-chip ${tone}`;
+      b.textContent = `${prefix}${text} ×`;
+      b.setAttribute('aria-label', `필터 해제: ${prefix}${text}`);
       b.addEventListener('click', () => {
         clear();
         state.limit = PAGE_SIZE;
         apply();
+        q!.focus();
       });
       extra.append(b);
     };
-    if (state.series) add('SERIES', labels.series?.[state.series] ?? state.series, () => (state.series = ''));
-    if (state.category) add('LEGACY CATEGORY', labels.category?.[state.category] ?? state.category, () => (state.category = ''));
+    if (state.tag)
+      add('#', tagLabels.get(state.tag) ?? state.tag, () => {
+        state.tag = '';
+        tagSelect!.value = '';
+      }, 'active');
+    if (state.series) add('연재: ', labels.series?.[state.series] ?? state.series, () => (state.series = ''));
+    if (state.category) add('이전 카테고리: ', labels.category?.[state.category] ?? state.category, () => (state.category = ''));
+    extra.hidden = !extra.childElementCount;
+  }
+
+  const seriesOrder = (li: HTMLLIElement) => Number(li.dataset.seriesOrder) || Number.MAX_SAFE_INTEGER;
+  let currentOrder = items;
+
+  /** Sort first (series order when a series is chosen, otherwise newest first) and move the DOM to match. */
+  function ordered(): HTMLLIElement[] {
+    const next = state.series ? [...items].sort((a, b) => seriesOrder(a) - seriesOrder(b)) : items;
+    if (next.some((li, i) => li !== currentOrder[i])) list!.append(...next);
+    currentOrder = next;
+    return next;
   }
 
   function apply() {
     const terms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
     let matched = 0;
     let shown = 0;
-    for (const li of items) {
+    for (const li of ordered()) {
       const d = li.dataset;
       const ok =
         (!state.module || d.module === state.module) &&
@@ -100,8 +179,6 @@ export function initArchive() {
       const visible = ok && shown < state.limit;
       if (visible) shown++;
       li.hidden = !visible;
-      // A series reads best in series order (1 → N); otherwise newest first.
-      li.style.order = state.series && d.seriesOrder ? d.seriesOrder : '';
     }
     moduleChips.forEach((c) => c.setAttribute('aria-pressed', String((c.dataset.filterModule ?? '') === state.module)));
     let anySub = false;
@@ -113,7 +190,9 @@ export function initArchive() {
     });
     if (subGroup) subGroup.hidden = !anySub;
     renderExtraChips();
-    if (count) count.textContent = `${matched} / ${items.length} LOGS`;
+    const filtered = !!(state.module || state.submodule || state.tag || state.series || state.category || state.q.trim());
+    if (reset) reset.hidden = !filtered;
+    if (count) count.textContent = filtered ? `${matched}개 / 전체 ${items.length}개` : `전체 ${items.length}개`;
     if (empty) empty.hidden = matched > 0;
     list!.hidden = matched === 0;
     if (more) {
@@ -161,15 +240,79 @@ export function initArchive() {
     }),
   );
   more?.addEventListener('click', () => {
-    const before = items.filter((li) => !li.hidden).length;
+    const before = currentOrder.filter((li) => !li.hidden).length;
     state.limit += PAGE_SIZE;
     apply();
     // Move focus to the first newly revealed post for keyboard users.
-    items.filter((li) => !li.hidden)[before]?.querySelector<HTMLAnchorElement>('a')?.focus();
+    currentOrder.filter((li) => !li.hidden)[before]?.querySelector<HTMLAnchorElement>('.post-card-link')?.focus();
   });
   fulltext?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('arc:search-open', { detail: state.q }));
   });
 
+  // Mobile: tag filter lives in a collapsible "상세 필터" panel (always shown on wide screens).
+  advancedToggle?.addEventListener('click', () => {
+    const open = advancedToggle.getAttribute('aria-expanded') !== 'true';
+    advancedToggle.setAttribute('aria-expanded', String(open));
+    advanced?.classList.toggle('is-open', open);
+    if (open) tagSelect.focus();
+  });
+
+  // Tag chips on cards filter in place instead of reloading the page.
+  list.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const tagLink = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-tag]');
+    if (!tagLink) return;
+    const key = tagLink.dataset.tag ?? '';
+    if (!tagLabels.has(key)) return;
+    e.preventDefault();
+    state.tag = key;
+    tagSelect.value = key;
+    state.limit = PAGE_SIZE;
+    apply();
+    document.getElementById('logs-title')?.scrollIntoView({ block: 'start' });
+    q.focus({ preventScroll: true });
+  });
+
+  // Leaving for an article (click, middle-click or the page being hidden): remember the list state.
+  list.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('a.post-card-link')) remember();
+  });
+  list.addEventListener('auxclick', (e) => {
+    if ((e.target as HTMLElement).closest('a.post-card-link')) remember();
+  });
+  window.addEventListener('pagehide', () => {
+    const s = snapshot();
+    history.replaceState({ archive: s }, '', s.url);
+  });
+
+  if (restoreScroll !== null) history.scrollRestoration = 'manual';
   apply();
+  if (restoreScroll !== null) restoreScrollTo(restoreScroll, list);
+}
+
+/**
+ * Scroll back to where the reader was. The page keeps growing for a moment (web fonts, layout),
+ * so re-apply while it settles, but stop as soon as the reader scrolls on their own.
+ */
+function restoreScrollTo(y: number, list: HTMLElement) {
+  let active = true;
+  const stop = () => (active = false);
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) {
+    window.addEventListener(type, stop, { once: true, passive: true });
+  }
+  const go = () => {
+    if (active && Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' });
+  };
+  requestAnimationFrame(go);
+  window.addEventListener('load', go, { once: true });
+  void document.fonts?.ready.then(go);
+  if ('ResizeObserver' in window) {
+    const ro = new ResizeObserver(go);
+    ro.observe(list);
+    window.setTimeout(() => {
+      ro.disconnect();
+      stop();
+    }, 1500);
+  }
 }

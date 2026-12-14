@@ -1,10 +1,11 @@
 /* =========================================================================
-   Article reader typography (reading comfort first: 17.5px, 1.8 line-height)
+   Article reader typography (reading comfort first: 18px, 1.8 line-height)
    ========================================================================= */
 @layer components {
 .article-prose {
-  font-size: 1.09375rem; /* 17.5px */
+  font-size: 1.125rem; /* 18px */
   line-height: 1.8;
+  letter-spacing: -0.01em; /* slightly tighter for mixed Korean/Latin paragraphs */
   color: var(--text-primary);
   overflow-wrap: anywhere;
   word-break: keep-all; /* Korean: wrap at word (eojeol) boundaries */
@@ -30,7 +31,7 @@
 }
 .article-prose h2 {
   font-size: 1.45rem;
-  margin: 2.5rem 0 0.95rem;
+  margin: 3rem 0 1.2rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--circuit-line-soft);
 }
@@ -39,7 +40,7 @@
 .article-prose h5,
 .article-prose h6 { font-size: 1.0625rem; margin: 1.5rem 0 0.5rem; color: var(--text-muted); }
 
-.article-prose p { margin: 0 0 1.2rem; }
+.article-prose p { margin: 0 0 1.4rem; }
 .article-prose a {
   color: var(--accent-primary);
   text-decoration: underline;
@@ -70,10 +71,37 @@
   border-left: 3px solid var(--accent-primary);
   background: var(--accent-primary-soft);
   border-radius: 0 6px 6px 0;
-  font-size: 1.03125rem; /* 16.5px */
+  font-size: 1.0625rem; /* 17px */
   line-height: 1.75;
 }
 .article-prose blockquote > :last-child { margin-bottom: 0; }
+
+/* Callouts: GitHub-style alerts (> [!NOTE] / TIP / IMPORTANT / WARNING / CAUTION) */
+.article-prose .callout {
+  --callout: var(--accent-primary);
+  border-left-color: var(--callout);
+  background: color-mix(in srgb, var(--callout) 9%, transparent);
+}
+.article-prose .callout-tip { --callout: var(--accent-mint); }
+.article-prose .callout-important { --callout: var(--accent-secondary-text); }
+.article-prose .callout-warning { --callout: var(--accent-amber); }
+.article-prose .callout-caution { --callout: var(--cat-6); }
+.article-prose .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.4rem;
+  font-weight: 700;
+  color: var(--callout);
+  letter-spacing: 0;
+}
+.article-prose .callout-title::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--callout);
+}
 
 .article-prose hr {
   border: 0;
@@ -89,6 +117,7 @@
   vertical-align: middle;
   border-radius: 4px;
 }
+.article-prose img[data-zoomable] { cursor: zoom-in; }
 .article-prose img.mermaid {
   display: block;
   margin: 1rem 0;
@@ -97,7 +126,23 @@
   border: 1px solid var(--circuit-line);
 }
 
-/* Tables: independently scrollable */
+/* Tables: independently scrollable; a hint appears when a table is wider than the column (article.ts) */
+.table-hint {
+  display: flex;
+  justify-content: flex-end;
+  margin: 1.4rem 0 -1rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+.article-prose .is-scrollable {
+  background:
+    linear-gradient(90deg, var(--bg-reader) 30%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(270deg, var(--bg-reader) 30%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.18), transparent) left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(270deg, rgba(0, 0, 0, 0.18), transparent) right / 0.75rem 100% no-repeat scroll;
+}
 .article-prose .table-scroll {
   overflow-x: auto;
   margin: 1.4rem 0;
@@ -107,6 +152,7 @@
 .article-prose table {
   width: 100%;
   border-collapse: collapse;
+  letter-spacing: 0;
   font-size: 0.9375rem; /* 15px */
   line-height: 1.6;
 }
@@ -177,6 +223,8 @@ html[data-theme='dark'],
 }
 
 .code-block {
+  position: relative;
+  letter-spacing: 0;
   margin: 1.5rem 0;
   border: 1px solid var(--circuit-line);
   border-radius: 6px;
@@ -221,7 +269,9 @@ li .code-block { margin: 0.75rem 0; }
   border: 1px solid var(--control-border);
   cursor: pointer;
 }
-.code-copy:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.code-tools { display: inline-flex; gap: 0.4rem; }
+.code-copy:hover,
+.code-copy[aria-pressed='true'] { border-color: var(--accent-primary); color: var(--accent-primary); }
 .code-copy[data-state='done'] { color: var(--accent-mint); border-color: var(--accent-mint); }
 .code-copy[data-state='error'] { color: var(--accent-amber); border-color: var(--accent-amber); }
 .code-copy[hidden] { display: none; }
@@ -232,12 +282,76 @@ pre.astro-code {
   padding: 1rem 1.1rem;
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.90625rem; /* 14.5px */
+  font-size: 0.96875rem; /* 15.5px */
   line-height: 1.7;
   tab-size: 4;
   font-variant-ligatures: none;
   word-break: normal;
   overflow-wrap: normal;
+}
+@media (max-width: 40em) {
+  .article-prose pre.astro-code,
+  pre.astro-code { font-size: 0.875rem; /* 14px */ }
+}
+/* Line wrap toggle (article.ts) */
+pre.astro-code.is-wrapped {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* Long code: collapsed to a preview with a fade until expanded (article.ts) */
+.code-block.is-collapsed pre.astro-code {
+  max-height: 22rem;
+  overflow-y: hidden;
+}
+.code-block.is-collapsed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2.75rem;
+  height: 4rem;
+  background: linear-gradient(transparent, var(--bg-code));
+  pointer-events: none;
+}
+.code-expand {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--accent-primary);
+  background: var(--bg-code-header);
+  border-top: 1px solid var(--circuit-line);
+  cursor: pointer;
+}
+.code-expand:hover { text-decoration: underline; }
+
+/* Image zoom (article.ts) */
+.image-zoom {
+  max-width: 100vw;
+  max-height: 100vh;
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  padding: 1rem;
+  border: 0;
+  background: transparent;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+.image-zoom[open] { display: flex; }
+.image-zoom::backdrop { background: var(--backdrop-modal); backdrop-filter: blur(3px); }
+.image-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #ffffff;
 }
 pre.astro-code code {
   font-family: inherit;

@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import { satteri } from '@astrojs/markdown-satteri';
 import { createCssVariablesTheme } from 'shiki';
-import { lazyImages } from './src/lib/markdown-plugins.mjs';
+import { callouts, lazyImages } from './src/lib/markdown-plugins.mjs';
 import { codeBlockTransformer } from './src/lib/shiki-code-block.mjs';
 
 // Shiki emits CSS variables; colors are defined per theme in src/styles/typography.css
@@ -27,7 +27,7 @@ export default defineConfig({
   markdown: {
     // Sätteri (Astro's native CommonMark + GFM pipeline). Raw HTML in posts is
     // trusted author content and is passed through; see MIGRATION.md.
-    processor: satteri({ hastPlugins: [lazyImages] }),
+    processor: satteri({ hastPlugins: [lazyImages, callouts] }),
     syntaxHighlight: 'shiki',
     shikiConfig: {
       theme: arcTheme,

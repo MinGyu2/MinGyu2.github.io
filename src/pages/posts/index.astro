@@ -33,19 +33,26 @@ const filterLabels = {
 <BaseLayout title="Dev Logs · 기술 게시글" nav="logs" view="logs" description={`기술 게시글 전체 ${posts.length}개 — 지식 모듈, 태그, 키워드로 찾아보기`}>
   <div class="space-y-6 reveal">
     <section class="clean-card p-5 sm:p-6" aria-labelledby="logs-title">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
         <div>
-          <span class="panel-id">ARCHIVE // DEVELOPMENT LOGS</span>
+          <span class="panel-id">ARCHIVE // LOGS</span>
           <h1 id="logs-title" class="font-hud text-2xl sm:text-3xl font-bold t-heading mt-1">기술 게시글</h1>
-          <p class="text-desc t-muted mt-1.5">주 모듈 · 세부 모듈 · 태그 · 키워드를 조합해 원하는 기술 문서를 찾을 수 있습니다.</p>
         </div>
-        <div class="w-full sm:w-80 js-only">
-          <label for="log-filter-q" class="sr-only">게시글 필터 검색 (제목, 요약, 태그)</label>
-          <input id="log-filter-q" type="search" autocomplete="off" placeholder="제목, 요약, 태그 검색..." class="field px-3.5 py-2.5 text-sm" />
+        <p class="text-sm t-muted pb-1" id="log-filter-count" role="status" aria-live="polite">전체 {posts.length}개</p>
+      </div>
+      <p class="logs-lead text-desc t-muted mt-1.5">주 모듈 · 세부 모듈 · 태그 · 키워드를 조합해 원하는 기술 문서를 찾을 수 있습니다.</p>
+
+      <div class="mt-4 js-only">
+        <label for="log-filter-q" class="sr-only">게시글 필터 검색 (제목, 요약, 태그)</label>
+        <div class="log-search">
+          <svg class="log-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <input id="log-filter-q" type="search" autocomplete="off" placeholder="제목, 요약, 태그 검색" class="field pl-10 pr-3.5 py-2.5 text-base" />
         </div>
       </div>
 
-      <div class="mt-4 flex flex-wrap items-center gap-2 js-only" role="group" aria-label="주 모듈 필터">
+      <div class="mt-3 chip-row js-only" role="group" aria-label="주 모듈 필터">
         <button type="button" class="filter-chip" data-filter-module="" aria-pressed="true">전체 <span class="filter-chip-count">{posts.length}</span></button>
         {
           stats.populated.map((m) => (
@@ -59,8 +66,7 @@ const filterLabels = {
         }
       </div>
 
-      <div class="mt-2 flex flex-wrap items-center gap-2 js-only" role="group" aria-label="세부 모듈 필터" id="log-sub-group" hidden>
-        <span class="font-mono-code text-micro t-muted mr-1">세부 · SUB</span>
+      <div class="mt-2 chip-row js-only" role="group" aria-label="세부 모듈 필터" id="log-sub-group" hidden>
         {
           stats.populated.flatMap((m) =>
             m.populated.map((s) => (
@@ -74,18 +80,22 @@ const filterLabels = {
         }
       </div>
 
-      <div class="mt-2 flex flex-wrap items-center gap-2 js-only" id="log-extra-chips"></div>
-
       <div class="mt-3 flex flex-wrap items-center gap-2 js-only">
-        <label for="log-filter-tag" class="font-mono-code text-micro t-muted">태그 · TAG</label>
+        <div class="flex flex-wrap items-center gap-2" id="log-extra-chips" aria-label="선택한 필터" hidden></div>
+        <div class="ml-auto flex items-center gap-2">
+          <button type="button" class="btn-outline px-3 py-1.5 text-sm rounded" id="log-reset" data-filter-reset hidden>필터 초기화</button>
+          <button type="button" class="advanced-toggle btn-outline px-3 py-1.5 text-sm rounded" id="log-advanced-toggle" aria-expanded="false" aria-controls="log-advanced">
+            상세 필터
+          </button>
+        </div>
+      </div>
+
+      <div class="advanced-panel mt-2 flex-wrap items-center gap-2 js-only" id="log-advanced">
+        <label for="log-filter-tag" class="text-sm t-muted">태그</label>
         <select id="log-filter-tag" class="field w-auto max-w-full px-2.5 py-1.5 text-sm">
           <option value="">전체 태그</option>
-          {tags.map((t) => <option value={t.key}>{`#${t.label} (${t.count})`}</option>)}
+          {tags.map((t) => <option value={t.key} data-label={t.label}>{`#${t.label} (${t.count})`}</option>)}
         </select>
-        <button type="button" class="btn-outline px-3 py-1.5 text-sm rounded" data-filter-reset>필터 초기화</button>
-        <p class="font-mono-code text-micro t-muted ml-auto" id="log-filter-count" role="status" aria-live="polite">
-          {posts.length} / {posts.length} LOGS
-        </p>
       </div>
     </section>
 
@@ -130,7 +140,8 @@ const filterLabels = {
   </div>
 </BaseLayout>
 
-<style>
+<style is:global>
+  /* Global: the archive script creates filter chips at runtime, which scoped styles would miss. */
   .filter-chip {
     display: inline-flex;
     align-items: center;
@@ -169,11 +180,74 @@ const filterLabels = {
     border-color: var(--accent-amber);
     color: var(--accent-amber);
     background: var(--accent-amber-soft);
-    font-family: var(--font-mono);
+  }
+  .filter-chip.active {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+    background: var(--accent-primary-soft);
   }
   [data-log-item][hidden],
-  .sub-chip[hidden] {
+  .sub-chip[hidden],
+  #log-extra-chips[hidden] {
     display: none;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .log-search {
+    position: relative;
+  }
+  .log-search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    width: 1.1rem;
+    height: 1.1rem;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  /* Wide screens: the tag filter is always visible; the toggle exists for small screens only. */
+  .advanced-toggle {
+    display: none;
+  }
+  .advanced-panel {
+    display: flex;
+  }
+  .advanced-toggle[aria-expanded='true'] {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+  @media (max-width: 40em) {
+    .logs-lead {
+      display: none;
+    }
+    /* One swipeable row of modules instead of several wrapped lines before the first post. */
+    .chip-row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      margin-inline: -1.25rem;
+      padding: 0.15rem 1.25rem;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar {
+      display: none;
+    }
+    .filter-chip {
+      flex: none;
+    }
+    .filter-chip-en {
+      display: none;
+    }
+    .advanced-toggle {
+      display: inline-flex;
+    }
+    .advanced-panel:not(.is-open) {
+      display: none;
+    }
   }
 </style>
 

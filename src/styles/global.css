@@ -20,10 +20,11 @@
    Tailwind utilities: text-micro / text-meta / text-desc / text-card, alongside the
    default text-sm (14px) / text-base (16px). Plain CSS uses var(--text-*).
      micro 12px  decorative HUD identifiers, statistic labels, keyboard hints
-     meta  13px  dates, counts, metadata, tags/chips, Korean nav labels
-     sm    14px  controls, filters, table of contents (Tailwind default)
-     desc  15px  descriptions, summaries, list titles, English nav labels
-     card  17px  card titles
+     meta  13px  secondary metadata, counts, Korean nav labels
+     sm    14px  controls, filters, tags/chips, card dates and reading time (Tailwind default)
+     desc  15px  descriptions, list titles, English nav labels
+     base  16px  post card summaries
+     card  19px  post card titles
    ========================================================================= */
 @theme static {
   --text-micro: 0.75rem;
@@ -32,8 +33,8 @@
   --text-meta--line-height: 1.5;
   --text-desc: 0.9375rem;
   --text-desc--line-height: 1.65;
-  --text-card: 1.0625rem;
-  --text-card--line-height: 1.45;
+  --text-card: 1.1875rem;
+  --text-card--line-height: 1.4;
 }
 
 @layer base {
@@ -81,9 +82,22 @@ samp {
   background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
   background-position: 0 0, 0 0, -1px -1px, -1px -1px;
 }
-/* Article reader: minimal HUD intensity */
+/* HUD intensity per page: home (command) full, archive (logs) grid without glows,
+   article reader minimal (no grid, glows, frame glow or hover lift) so the text leads. */
+.site-canvas[data-view='logs'] {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px, 44px 44px;
+  background-position: -1px -1px, -1px -1px;
+}
+.site-canvas[data-view='logs'] .bg-circuit-decor {
+  opacity: 0.5;
+}
 .site-canvas[data-view='reader'] {
   background-image: none;
+  --frame-glow: none;
+  --hover-drop: none;
 }
 .site-canvas[data-view='reader'] .bg-circuit-decor {
   display: none;
@@ -202,7 +216,7 @@ html:not(.js) .js-only { display: none !important; }
   gap: 0.25rem;
   padding: 0.15rem 0.5rem;
   font-family: var(--font-mono);
-  font-size: var(--text-meta);
+  font-size: 0.875rem;
   line-height: 1.4;
   background: var(--bg-inset);
   border: 1px solid var(--circuit-line-soft);

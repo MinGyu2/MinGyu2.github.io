@@ -1,5 +1,5 @@
 ---
-import { excerptOf, formatDate, readingMinutes, displayTitle, logCode, getPosts, classificationOf, type Post } from '../../lib/posts';
+import { excerptOf, formatDate, readingMinutes, displayTitle, logCode, getPosts, classificationOf, taxonomyKey, type Post } from '../../lib/posts';
 interface Props {
   post: Post;
   variant?: 'hud' | 'clean';
@@ -9,8 +9,7 @@ interface Props {
 const { post, variant = 'clean', headingLevel = 3, maxTags = 4 } = Astro.props;
 const posts = await getPosts();
 const cls = classificationOf(post);
-const mod = { color: cls.module.color, label: `${cls.module.short} · ${cls.submodule.ko}` };
-const seriesLabel = post.data.series ? `#${String(post.data.series.order).padStart(2, '0')}` : '';
+const seriesLabel = post.data.series ? `연재 ${post.data.series.order}편` : '';
 const code = logCode(post, posts);
 const minutes = readingMinutes(post);
 const summary = excerptOf(post);
@@ -18,61 +17,95 @@ const title = displayTitle(post);
 const tags = post.data.tags.slice(0, maxTags);
 const H = `h${headingLevel}` as 'h2' | 'h3';
 const date = formatDate(post.data.date);
+const hud = variant === 'hud';
 ---
-{
-  variant === 'hud' ? (
-    <article class="hud-frame hud-frame-interactive post-card h-full">
-      <div class="hud-panel-inner p-5 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between gap-2 mb-2.5 font-mono-code text-micro">
-            <span class="flex items-center gap-1.5 min-w-0 t-muted">
-              <span class="w-2 h-2 rounded-full shrink-0" style={`background:${mod.color}`} aria-hidden="true" />
-              <span class="truncate">{code} · {mod.label}{seriesLabel && ` · ${seriesLabel}`}</span>
-            </span>
-            <span class="t-muted shrink-0">{minutes}분</span>
-          </div>
-          <H class="text-card font-semibold t-heading mb-2">
-            <a href={post.data.legacyPath} class="post-card-link">{title}</a>
-          </H>
-          <p class="text-desc t-body line-clamp-3">{summary}</p>
-        </div>
-        <div class="mt-4 pt-3 border-t b-circuit-soft flex items-center justify-between gap-2">
+{/*
+  Reading order: classification -> title -> summary -> tags -> date · reading time.
+  The title link's ::after covers the card (whole card clickable); tag chips are real
+  filter links stacked above that overlay, so they work on their own.
+*/}
+<article class:list={['post-card h-full', hud ? 'hud-frame hud-frame-interactive' : 'clean-card clean-card-interactive']}>
+  <div class:list={['post-card-body p-5', hud && 'hud-panel-inner']}>
+    <p class="post-card-kicker">
+      <span class="w-2 h-2 rounded-full shrink-0" style={`background:${cls.module.color}`} aria-hidden="true" />
+      <span class="truncate">{cls.submodule.ko}{seriesLabel && ` · ${seriesLabel}`}</span>
+      {hud && <span class="post-card-code" aria-hidden="true">{code}</span>}
+    </p>
+    <H class="post-card-title">
+      <a href={post.data.legacyPath} class="post-card-link">{title}</a>
+    </H>
+    <p class="post-card-summary line-clamp-3">{summary}</p>
+    <div class="post-card-foot">
+      {
+        tags.length > 0 && (
           <ul class="flex flex-wrap gap-1.5 min-w-0" aria-label="태그">
-            {tags.map((t) => <li class="chip">#{t}</li>)}
+            {tags.map((t) => (
+              <li>
+                <a href={`/posts/?tag=${encodeURIComponent(taxonomyKey(t))}`} class="chip post-card-tag" data-tag={taxonomyKey(t)}>
+                  #{t}
+                </a>
+              </li>
+            ))}
+            {post.data.tags.length > maxTags && <li class="chip post-card-more">+{post.data.tags.length - maxTags}</li>}
           </ul>
-          <time class="font-mono-code text-micro t-muted shrink-0" datetime={post.data.date.toISOString()}>{date}</time>
-        </div>
-      </div>
-    </article>
-  ) : (
-    <article class="clean-card clean-card-interactive post-card p-5 flex flex-col justify-between h-full">
-      <div>
-        <div class="flex items-center justify-between font-mono-code text-micro mb-2 gap-2">
-          <span class="flex items-center gap-1.5 min-w-0 t-muted">
-            <span class="w-2 h-2 rounded-full shrink-0" style={`background:${mod.color}`} aria-hidden="true" />
-            <span class="truncate">{code} · {mod.label}{seriesLabel && ` · ${seriesLabel}`}</span>
-          </span>
-          <span class="t-muted shrink-0">
-            <time datetime={post.data.date.toISOString()}>{date}</time> · {minutes}분
-          </span>
-        </div>
-        <H class="text-card font-semibold t-heading">
-          <a href={post.data.legacyPath} class="post-card-link">{title}</a>
-        </H>
-        <p class="text-desc t-body mt-2 line-clamp-3">{summary}</p>
-      </div>
-      <div class="mt-4 pt-3 border-t b-circuit-soft flex items-center justify-between gap-2">
-        <ul class="flex flex-wrap gap-1.5 min-w-0" aria-label="태그">
-          {tags.map((t) => <li class="chip">#{t}</li>)}
-          {post.data.tags.length > maxTags && <li class="chip">+{post.data.tags.length - maxTags}</li>}
-        </ul>
-        <span class="font-mono-code text-micro t-cyan shrink-0" aria-hidden="true">읽기 -&gt;</span>
-      </div>
-    </article>
-  )
-}
+        )
+      }
+      <p class="post-card-meta">
+        <time datetime={post.data.date.toISOString()}>{date}</time>
+        <span aria-hidden="true"> · </span>
+        <span>{minutes}분 읽기</span>
+      </p>
+    </div>
+  </div>
+</article>
 
 <style>
+  .post-card-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  .post-card-kicker {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    font-size: var(--text-meta);
+    color: var(--text-muted);
+  }
+  /* LOG number: kept for the HUD identity on the home page, but visually quiet. */
+  .post-card-code {
+    margin-left: auto;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    opacity: 0.75;
+  }
+  .post-card-title {
+    margin-top: 0.6rem;
+    font-size: var(--text-card);
+    line-height: var(--text-card--line-height);
+    font-weight: 650;
+    color: var(--text-heading);
+    text-wrap: pretty;
+  }
+  .post-card-summary {
+    margin-top: 0.7rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--text-primary);
+  }
+  .post-card-foot {
+    margin-top: auto;
+    padding-top: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .post-card-meta {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
   /* Whole card is clickable via the title link's stretched hit area. */
   .post-card {
     position: relative;
@@ -82,6 +115,12 @@ const date = formatDate(post.data.date);
     position: absolute;
     inset: 0;
     z-index: 1;
+  }
+  /* Tag links sit above the card overlay and lead to the tag's post list. */
+  .post-card-tag {
+    position: relative;
+    z-index: 2;
+    min-height: 1.75rem;
   }
   .post-card-link:focus-visible {
     outline: none;

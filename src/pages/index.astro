@@ -5,6 +5,7 @@ import KnowledgeRing from '../components/hud/KnowledgeRing.astro';
 import PostCard from '../components/blog/PostCard.astro';
 import { buildTaxonomy, formatDate, getModuleStats, getPosts } from '../lib/posts';
 import { SITE } from '../lib/site';
+import { SERIES } from '../data/taxonomy';
 import { PROJECTS } from '../data/projects';
 import { getExperimentCatalog } from '../lib/experiments';
 
@@ -19,98 +20,84 @@ const lab = getExperimentCatalog();
 const labHighlights = lab.experiments.filter((e) => e.launchable).slice(0, 3);
 // One segment per populated primary module; every post is counted exactly once.
 const segments = stats.populated.map((m) => ({ key: m.id, label: m.name, count: m.count, color: m.color, pct: m.pct, code: m.code, ko: m.ko }));
+const series = SERIES.map((s) => ({ s, count: posts.filter((p) => p.data.series?.id === s.id).length })).filter((x) => x.count > 0);
 ---
 <BaseLayout nav="command" view="command" description={`${SITE.title} — MQ의 개인 블로그`}>
   <!--
-    DOM order is the reading order: intro -> latest posts -> quick access -> ring -> tags.
-    Wide screens: two independent columns (no shared row heights), ring moved to the top of the side column.
-    Narrow screens: the column wrappers become display: contents and everything stacks in DOM order (hud.css).
+    DOM order is the reading order: intro + search -> latest posts -> tags -> categories (ring) -> series -> quick access.
+    Wide screens: two independent columns (posts | sidebar). Narrow screens: the column wrappers become
+    display: contents and everything stacks in DOM order (hud.css).
   -->
   <div class="home-grid">
     <div class="home-col">
       <HudPanel class="reveal" as="section" aria-labelledby="home-title" innerClass="p-6 sm:p-7 p-pad flex flex-col">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <span class="panel-id">ARC LAB // ENGINEERING LOGS</span>
-            <span class="font-mono-code text-micro px-2 py-0.5 badge-cyan rounded-sm">WORKSTATION ARCHIVE</span>
-          </div>
-          <h1 id="home-title" class="hero-title font-hud text-3xl sm:text-4xl font-bold t-heading leading-tight">
-            기록하는 <span class="t-cyan">개발자</span>
-          </h1>
-          <p class="mt-3 text-desc sm:text-base t-body leading-relaxed max-w-2xl">
-            정보보안, 시스템 인프라, 소프트웨어 개발을 공부하고 직접 구현해 본 것들을 기록하는 <strong class="t-heading">MQ</strong>의 개인 블로그입니다.
-          </p>
-        </div>
+        <span class="panel-id">ARC LAB // ENGINEERING LOGS</span>
+        <h1 id="home-title" class="hero-title font-hud text-3xl sm:text-4xl font-bold t-heading leading-tight mt-2">
+          기록하는 <span class="t-cyan">개발자</span>
+        </h1>
+        <p class="mt-3 text-base t-body leading-relaxed max-w-2xl">
+          정보보안, 시스템 인프라, 소프트웨어 개발을 공부하고 직접 구현해 본 것들을 기록하는 <strong class="t-heading">MQ</strong>의 개인 블로그입니다.
+        </p>
 
-        <div class="mt-6 mb-6 flex flex-wrap items-center gap-2.5">
-          <a href={latest.data.legacyPath} class="btn-primary px-4 py-2 text-sm rounded">최신 기술 문서 읽기</a>
-          <a href="/projects/" class="btn-outline px-4 py-2 text-sm rounded">보안 실습 서버 보기</a>
-          <button type="button" class="btn-outline px-4 py-2 text-sm rounded" data-search-open aria-haspopup="dialog" aria-controls="search-dialog">전체 검색 열기</button>
+        <button type="button" class="home-search mt-5 js-only" data-search-open aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+K Meta+K">
+          <svg class="w-5 h-5 t-cyan shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <span class="flex-1 text-left">게시글 검색</span>
+          <kbd class="search-kbd-hint font-mono-code text-micro px-1.5 py-0.5 rounded border b-circuit t-muted" data-kbd-hint>Ctrl K</kbd>
+        </button>
+
+        <div class="mt-4 mb-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <a href={latest.data.legacyPath} class="link-cyan py-1.5">최신 글 읽기 -&gt;</a>
+          <a href="/categories/" class="link-cyan py-1.5">카테고리별 보기 -&gt;</a>
+          <a href="/projects/" class="link-cyan py-1.5">보안 실습 서버 -&gt;</a>
         </div>
 
         <dl class="home-stats pt-4 border-t b-circuit-soft" aria-label="블로그 요약">
           <div><dt>게시글</dt><dd class="t-heading" data-stat="posts">{stats.totalPosts}</dd></div>
-          <div><dt>지식 모듈</dt><dd class="t-cyan">{stats.populated.length}</dd></div>
-          <div><dt>태그</dt><dd class="t-amber">{tags.length}</dd></div>
-          <div><dt>최근 업데이트</dt><dd class="t-mint"><time datetime={latest.data.date.toISOString()}>{formatDate(latest.data.date).slice(0, 7).replace('-', '.')}</time></dd></div>
+          <div><dt>지식 모듈</dt><dd class="t-heading">{stats.populated.length}</dd></div>
+          <div><dt>태그</dt><dd class="t-heading">{tags.length}</dd></div>
+          <div><dt>최근 업데이트</dt><dd class="t-heading"><time datetime={latest.data.date.toISOString()}>{formatDate(latest.data.date).slice(0, 7).replace('-', '.')}</time></dd></div>
         </dl>
       </HudPanel>
 
       <section class="space-y-4 reveal reveal-d1 min-w-0" aria-labelledby="latest-title">
         <div class="flex items-end justify-between gap-3">
-          <div>
-            <span class="panel-id">LOG-FEED // LATEST ENTRIES</span>
-            <h2 id="latest-title" class="section-title font-hud text-2xl font-bold t-heading mt-1">최신 기술 게시글</h2>
-          </div>
+          <h2 id="latest-title" class="section-title text-2xl font-bold t-heading">최근 게시글</h2>
           <a href="/posts/" class="text-sm font-medium link-cyan py-2">전체 보기 -&gt;</a>
         </div>
         <ul class="grid-2 home-recent">
           {recent.map((p) => <li><PostCard post={p} variant="hud" maxTags={3} /></li>)}
         </ul>
+        <div class="flex justify-center pt-1">
+          <a href="/posts/" class="btn-outline px-5 py-2 text-sm rounded">전체 게시글 보기 ({posts.length})</a>
+        </div>
       </section>
     </div>
 
     <div class="home-col">
-      <section class="space-y-4 reveal reveal-d2 min-w-0" aria-labelledby="quick-title">
-        <div>
-          <span class="panel-id" style="color: var(--accent-amber)">SYS-03 // QUICK ACCESS</span>
-          <h2 id="quick-title" class="section-title font-hud text-2xl font-bold t-heading mt-1">프로젝트 · 실험실</h2>
+      <section class="clean-card p-5 reveal reveal-d2" aria-labelledby="top-tags-title">
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="top-tags-title" class="text-base font-semibold t-heading">인기 태그</h2>
+          <a href="/tags/" class="text-sm link-cyan py-1">전체 {tags.length}개 -&gt;</a>
         </div>
-
-        <HudPanel href="/projects/" innerClass="p-5 block" aria-label={`프로젝트: ${featured.title}`}>
-          <div class="flex flex-wrap items-center justify-between gap-x-3 font-mono-code text-micro mb-2">
-            <span class="t-cyan">PROJECT BLUEPRINT</span>
-            <span class="t-amber">{featured.architecture?.length ?? 0} STAGES</span>
-          </div>
-          <h3 class="font-hud text-xl font-bold t-heading">{featured.title}</h3>
-          <p class="mt-1.5 text-desc t-body">웹 취약점 재현·검증을 위해 직접 구축한 Nginx · Tomcat · Oracle DB 실습 서버의 인터랙티브 구조도를 확인하세요.</p>
-          <div class="mt-4 flex items-center justify-between text-xs font-mono-code t-cyan">
-            <span>OPEN BLUEPRINT</span><span aria-hidden="true">-&gt;</span>
-          </div>
-        </HudPanel>
-
-        <HudPanel href="/lab/" innerClass="p-5 block" aria-label={`Experiment Lab: 실험 ${lab.counts.total}개, 실행 가능 ${lab.counts.launchable}개`}>
-          <div class="flex flex-wrap items-center justify-between gap-x-3 font-mono-code text-micro mb-2">
-            <span class="t-blue">EXPERIMENT LAB</span>
-            <span class="t-mint" data-dashboard-lab-count={lab.counts.total}>
-              {lab.counts.total} EXPERIMENTS · {lab.counts.launchable} AVAILABLE
-            </span>
-          </div>
-          <h3 class="font-hud text-xl font-bold t-heading">실험 카탈로그</h3>
-          <p class="mt-1.5 text-desc t-body">
-            {labHighlights.length > 0 ? `${labHighlights.map((e) => e.title).join(', ')} 등 브라우저에서 바로 실행하는 도구와 실험` : '브라우저에서 실행하는 실험 도구 모음'}
-            {lab.counts.planned > 0 && ` · 계획 ${lab.counts.planned}개`}
-          </p>
-          <div class="mt-4 flex items-center justify-between text-xs font-mono-code t-cyan">
-            <span>OPEN CATALOG</span><span aria-hidden="true">-&gt;</span>
-          </div>
-        </HudPanel>
+        <ul class="flex flex-wrap gap-1.5">
+          {
+            tags.slice(0, 12).map((t) => (
+              <li>
+                <a href={`/posts/?tag=${encodeURIComponent(t.key)}`} class="chip min-h-8">
+                  #{t.label} <span class="t-muted">{t.count}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
       </section>
 
-      <HudPanel class="reveal reveal-d3 home-area-ring" as="section" aria-labelledby="ring-title" innerClass="p-6 p-pad flex flex-col">
+      <HudPanel class="reveal reveal-d2" as="section" aria-labelledby="ring-title" innerClass="p-6 p-pad flex flex-col">
         <div class="flex items-center justify-between mb-2">
-          <h2 id="ring-title" class="panel-id">HUD-02 // KNOWLEDGE RING</h2>
-          <span class="font-mono-code text-micro t-muted">PRIMARY MODULES</span>
+          <h2 id="ring-title" class="text-base font-semibold t-heading">주요 카테고리</h2>
+          <span class="panel-id">KNOWLEDGE RING</span>
         </div>
         <div class="my-2">
           <KnowledgeRing segments={segments} totalPosts={stats.totalPosts} moduleCount={stats.populated.length} />
@@ -122,7 +109,6 @@ const segments = stats.populated.map((m) => ({ key: m.id, label: m.name, count: 
                 <a href={`/posts/?module=${s.key}`} class="ring-legend-item" data-ring-module={s.key} data-count={s.count} data-pct={s.pct}>
                   <span class="flex items-center gap-2 t-body min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style={`background:${s.color}`} aria-hidden="true" />
-                    <span class="font-mono-code text-micro t-muted shrink-0">{s.code}</span>
                     <span class="ring-legend-ko truncate t-heading">{s.ko}</span>
                     <span class="ring-legend-en truncate t-muted">{s.label}</span>
                   </span>
@@ -135,27 +121,56 @@ const segments = stats.populated.map((m) => ({ key: m.id, label: m.name, count: 
           }
         </ul>
         <p class="mt-3 text-meta t-muted">
-          * 모든 글은 하나의 주 모듈에만 속합니다. 비율은 합계가 100%가 되도록 반올림했습니다.
+          모든 글은 하나의 주 모듈에만 속합니다.{' '}
           <a href="/categories/" class="link-cyan">모듈 구조 보기 -&gt;</a>
         </p>
       </HudPanel>
 
-      <section class="clean-card p-5" aria-labelledby="top-tags-title">
-        <div class="flex items-center justify-between mb-3">
-          <h2 id="top-tags-title" class="panel-id">DATA INDEX // TOP TAGS</h2>
-          <a href="/tags/" class="font-mono-code text-micro link-cyan py-1">ALL {tags.length} -&gt;</a>
-        </div>
-        <ul class="flex flex-wrap gap-1.5">
-          {
-            tags.slice(0, 12).map((t) => (
-              <li>
-                <a href={`/posts/?tag=${encodeURIComponent(t.key)}`} class="chip min-h-7">
-                  #{t.label} <span class="t-muted">{t.count}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+      {
+        series.length > 0 && (
+          <section class="clean-card p-5 reveal reveal-d3" aria-labelledby="series-title">
+            <h2 id="series-title" class="text-base font-semibold t-heading mb-3">연재 글</h2>
+            <ul class="space-y-2">
+              {series.map(({ s, count }) => (
+                <li>
+                  <a href={`/posts/?series=${s.id}`} class="series-link">
+                    <span class="block font-semibold t-heading">{s.ko}</span>
+                    <span class="block text-meta t-muted mt-0.5">
+                      {s.title} · {count}편
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section class="space-y-3 reveal reveal-d3 min-w-0" aria-labelledby="quick-title">
+        <h2 id="quick-title" class="text-base font-semibold t-heading">프로젝트 · 실험실</h2>
+
+        <HudPanel href="/projects/" innerClass="p-5 block" aria-label={`프로젝트: ${featured.title}`}>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 font-mono-code text-micro mb-2">
+            <span class="t-cyan">PROJECT BLUEPRINT</span>
+            <span class="t-muted">{featured.architecture?.length ?? 0} STAGES</span>
+          </div>
+          <h3 class="text-card font-bold t-heading">{featured.title}</h3>
+          <p class="mt-1.5 text-desc t-body">웹 취약점 재현·검증을 위해 직접 구축한 Nginx · Tomcat · Oracle DB 실습 서버의 인터랙티브 구조도를 확인하세요.</p>
+        </HudPanel>
+
+        <HudPanel href="/lab/" innerClass="p-5 block" aria-label={`Experiment Lab: 실험 ${lab.counts.total}개, 실행 가능 ${lab.counts.launchable}개`}>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 font-mono-code text-micro mb-2">
+            <span class="t-blue">EXPERIMENT LAB</span>
+            <span class="t-muted" data-dashboard-lab-count={lab.counts.total}>
+              {lab.counts.total} EXPERIMENTS · {lab.counts.launchable} AVAILABLE
+            </span>
+          </div>
+          <h3 class="text-card font-bold t-heading">실험 카탈로그</h3>
+          <p class="mt-1.5 text-desc t-body">
+            {labHighlights.length > 0 ? `${labHighlights.map((e) => e.title).join(', ')} 등 브라우저에서 바로 실행하는 도구와 실험` : '브라우저에서 실행하는 실험 도구 모음'}
+            {lab.counts.planned > 0 && ` · 계획 ${lab.counts.planned}개`}
+          </p>
+        </HudPanel>
       </section>
     </div>
   </div>
@@ -189,6 +204,40 @@ const segments = stats.populated.map((m) => ({ key: m.id, label: m.name, count: 
   .ring-legend-en {
     flex-shrink: 100;
     font-size: var(--text-meta);
+  }
+  .home-search {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    max-width: 36rem;
+    min-height: 3.25rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--control-border);
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    font-size: 1rem;
+    cursor: text;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .home-search:hover {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 1px var(--accent-primary);
+  }
+  .series-link {
+    display: block;
+    padding: 0.6rem 0.75rem;
+    border-radius: 4px;
+    border: 1px solid var(--circuit-line-soft);
+    border-left: 3px solid var(--accent-primary);
+    background: var(--bg-inset);
+    font-size: 0.9375rem;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .series-link:hover {
+    background: var(--bg-inset-hover);
+    border-color: var(--accent-primary);
   }
   .home-stats {
     display: flex;

@@ -63,6 +63,14 @@ tags:
   Migrated posts already record their historical `legacyPath` — do not change it (`verify:site` fails).
 - `date` defaults to the file-name date. `last_modified_at` is shown as the update date when later.
 - Raw HTML is passed through as authored (trusted content), e.g. GitHub Gist `<script>` embeds.
+- Callouts use GitHub alert syntax: a blockquote starting with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`,
+  `[!WARNING]` or `[!CAUTION]` (text after the marker on the same line replaces the default title).
+  ```markdown
+  > [!WARNING] 운영 서버에서는 실행하지 마세요
+  > 실습 환경에서만 사용합니다.
+  ```
+- In the reader, code blocks longer than 30 lines start collapsed (expand button), overflowing code gets a
+  line-wrap toggle, wide tables show a scroll hint, and images open full size on click.
 
 ## Project structure
 

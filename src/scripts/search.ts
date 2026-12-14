@@ -5,6 +5,11 @@
  *   document and only their text and <mark> elements are copied.
  * - Keyboard handling ignores keys while an IME composition is active, so
  *   Korean input is never committed or navigated away from mid-syllable.
+ * - Results always belong to the current query: typing clears the previous
+ *   selection at once, and Enter pressed while a search is still running is
+ *   queued and acted on only when the latest results arrive.
+ * - If Pagefind (full text) cannot be loaded or fails, posts are still found by
+ *   title, tags and classification from the static index, with a retry button.
  */
 interface StaticItem {
   type: string;
@@ -49,14 +54,23 @@ export function initSearchPalette() {
   const count = document.getElementById('search-count');
   if (!dialog || !input || !list || !status || !count) return;
 
+  const retry = document.getElementById('search-retry') as HTMLButtonElement | null;
+
   let staticItems: StaticItem[] | null = null;
   let pagefind: Pagefind | null = null;
   let pagefindFailed = false;
+  let pagefindAttempt = 0;
   let items: ResultItem[] = [];
   let selected = -1;
   let composing = false;
   let opener: HTMLElement | null = null;
   let seq = 0;
+  /** True while results for the current input are still being computed. */
+  let busy = false;
+  /** Enter was pressed while busy: open the best result once the search settles. */
+  let enterQueued = false;
+  /** The user moved the selection with the arrow keys or the pointer for the current results. */
+  let userSelected = false;
 
   async function loadStatic() {
     if (staticItems) return staticItems;
@@ -72,7 +86,8 @@ export function initSearchPalette() {
   async function loadPagefind() {
     if (pagefind || pagefindFailed) return pagefind;
     try {
-      const path = '/pagefind/pagefind.js';
+      // A retry gets a fresh URL: browsers may cache a failed module import.
+      const path = pagefindAttempt ? `/pagefind/pagefind.js?retry=${pagefindAttempt}` : '/pagefind/pagefind.js';
       const mod = (await import(/* @vite-ignore */ path)) as Pagefind;
       await mod.options({ excerptLength: 22 });
       await mod.init();
@@ -101,6 +116,8 @@ export function initSearchPalette() {
   dialog.addEventListener('close', () => {
     document.documentElement.style.overflow = '';
     seq++;
+    busy = false;
+    enterQueued = false;
     if (opener && document.contains(opener)) opener.focus();
     opener = null;
   });
@@ -130,24 +147,46 @@ export function initSearchPalette() {
     void update();
   });
   input.addEventListener('input', () => void update());
+  retry?.addEventListener('click', () => {
+    pagefind = null;
+    pagefindFailed = false;
+    pagefindAttempt++;
+    input!.focus();
+    void update();
+  });
   input.addEventListener('keydown', (e) => {
     if (e.isComposing || composing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!items.length) return;
       const delta = e.key === 'ArrowDown' ? 1 : -1;
+      userSelected = true;
       select((selected + delta + items.length) % items.length);
     } else if (e.key === 'Enter') {
-      const target = items[selected] ?? items[0];
-      if (target) {
-        e.preventDefault();
-        window.location.href = target.url;
+      e.preventDefault();
+      // An explicit choice among the visible results is honoured right away; otherwise
+      // wait for the search of what was typed instead of opening a stale result.
+      if (busy && !(userSelected && items[selected])) {
+        enterQueued = true;
+        setStatus('검색 중입니다… 결과가 준비되면 첫 번째 항목을 엽니다.');
+        return;
       }
+      go();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
     }
   });
+
+  function go() {
+    const target = items[selected] ?? items[0];
+    if (target) window.location.href = target.url;
+  }
+
+  function setStatus(text: string, canRetry = false) {
+    status!.textContent = text;
+    if (retry) retry.hidden = !canRetry;
+  }
 
   function select(index: number) {
     selected = index;
@@ -166,46 +205,91 @@ export function initSearchPalette() {
     if (!q) {
       return [...all.filter((i) => ['PAGE', 'PROJECT', 'LAB'].includes(i.type) && !i.recent), ...all.filter((i) => i.recent)];
     }
-    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     return all
       .filter((i) => i.type !== 'LOG')
-      .filter((i) => {
-        const hay = `${i.title} ${i.sub} ${i.keywords}`.toLowerCase();
-        return terms.every((t) => hay.includes(t));
-      })
+      .filter((i) => matches(i, q))
       .slice(0, 8);
+  }
+
+  function matches(i: StaticItem, q: string) {
+    const hay = `${i.title} ${i.sub} ${i.keywords}`.toLowerCase();
+    return q
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .every((t) => hay.includes(t));
+  }
+
+  /** Posts found by title, tags and classification only (used when full text is unavailable). */
+  function matchPosts(all: StaticItem[], q: string): ResultItem[] {
+    return all
+      .filter((i) => i.type === 'LOG' && matches(i, q))
+      .slice(0, 10)
+      .map(toResult);
+  }
+
+  const toResult = (i: StaticItem): ResultItem => ({ type: i.type, title: i.title, sub: i.sub, url: i.url });
+
+  async function fullText(q: string, mine: number): Promise<ResultItem[] | null | 'failed'> {
+    const pf = await loadPagefind();
+    if (mine !== seq) return null;
+    if (!pf) return 'failed';
+    try {
+      const search = await pf.debouncedSearch(q, {}, 180);
+      if (search === null || mine !== seq) return null; // superseded by a newer query
+      const data = await Promise.all(search.results.slice(0, 10).map((r) => r.data()));
+      if (mine !== seq) return null;
+      return data.map((d) => ({
+        type: d.meta.type || 'PAGE',
+        title: d.meta.title || d.url,
+        sub: d.meta.sub || '',
+        url: d.url,
+        excerpt: d.excerpt,
+      }));
+    } catch {
+      return mine === seq ? 'failed' : null;
+    }
   }
 
   async function update() {
     const mine = ++seq;
     const q = input!.value.trim();
+    // The previous results no longer describe the input: drop the selection immediately.
+    busy = true;
+    userSelected = false;
+    select(-1);
     const all = await loadStatic();
     if (mine !== seq) return;
 
-    const quick = matchStatic(all, q).map((i) => ({ type: i.type, title: i.title, sub: i.sub, url: i.url }));
-    let articles: ResultItem[] = [];
-    let note = '';
-
-    if (q) {
-      const pf = await loadPagefind();
-      if (mine !== seq) return;
-      if (!pf) {
-        note = '본문 검색 색인을 불러오지 못했습니다. (production build 후 사용 가능)';
-      } else {
-        const search = await pf.debouncedSearch(q, {}, 180);
-        if (search === null || mine !== seq) return; // superseded by a newer query
-        const data = await Promise.all(search.results.slice(0, 10).map((r) => r.data()));
-        if (mine !== seq) return;
-        articles = data.map((d) => ({
-          type: d.meta.type || 'PAGE',
-          title: d.meta.title || d.url,
-          sub: d.meta.sub || '',
-          url: d.url,
-          excerpt: d.excerpt,
-        }));
-      }
+    const quick = matchStatic(all, q).map(toResult);
+    if (!q) {
+      settle(quick, [], q, '');
+      return;
     }
-    render(quick, articles, q, note);
+    // Quick links are ready at once; full-text results follow.
+    render(quick, [], q);
+    setStatus('본문 검색 중…');
+
+    const result = await fullText(q, mine);
+    if (result === null) return; // superseded
+    if (result === 'failed') {
+      settle(quick, matchPosts(all, q), q, '본문 검색을 일시적으로 사용할 수 없어 제목과 태그에서 검색했습니다.', true);
+    } else {
+      settle(quick, result, q, '');
+    }
+  }
+
+  /** Final results for the current query; runs a queued Enter. */
+  function settle(quick: ResultItem[], articles: ResultItem[], q: string, note: string, canRetry = false) {
+    render(quick, articles, q, canRetry);
+    busy = false;
+    if (note) setStatus(note, canRetry);
+    else if (q && !items.length) setStatus(`"${q}"에 대한 검색 결과가 없습니다.`);
+    else setStatus('');
+    if (enterQueued) {
+      enterQueued = false;
+      go();
+    }
   }
 
   function appendExcerpt(target: HTMLElement, html: string) {
@@ -253,7 +337,10 @@ export function initSearchPalette() {
     a.append(text, badge);
     li.append(a);
     li.addEventListener('mousemove', () => {
-      if (selected !== index) select(index);
+      if (selected !== index) {
+        userSelected = true;
+        select(index);
+      }
     });
     return li;
   }
@@ -266,22 +353,23 @@ export function initSearchPalette() {
     return li;
   }
 
-  function render(quick: ResultItem[], articles: ResultItem[], q: string, note: string) {
+  function render(quick: ResultItem[], articles: ResultItem[], q: string, fallback = false) {
+    // Keep an explicit pointer/arrow choice when the same entry is still listed.
+    const keep = userSelected ? items[selected]?.url : undefined;
     items = [...quick, ...articles];
     list!.replaceChildren();
     let i = 0;
     if (quick.length) {
-      list!.append(group(q ? 'QUICK LINKS // 페이지 · 분류' : 'NAVIGATION // 바로가기 · 최근 글'));
+      list!.append(group(q ? '페이지 · 분류' : '바로가기 · 최근 글'));
       quick.forEach((it) => list!.append(option(it, i++)));
     }
     if (articles.length) {
-      list!.append(group('FULL TEXT // 게시글 본문'));
+      list!.append(group(fallback ? '게시글 · 제목과 태그' : '게시글 본문'));
       articles.forEach((it) => list!.append(option(it, i++)));
     }
-    count!.textContent = `${items.length} RESULTS`;
-    if (note) status!.textContent = note;
-    else if (q && !items.length) status!.textContent = `"${q}"에 대한 검색 결과가 없습니다.`;
-    else status!.textContent = '';
-    select(items.length ? 0 : -1);
+    count!.textContent = `${items.length}개 결과`;
+    const kept = keep ? items.findIndex((it) => it.url === keep) : -1;
+    if (kept < 0) userSelected = false;
+    select(kept >= 0 ? kept : items.length ? 0 : -1);
   }
 }

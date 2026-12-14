@@ -119,8 +119,8 @@
 }
 
 /* Responsive layout grids (viewport media queries only) */
-/* Home: DOM order = reading order (intro, posts, quick, ring, tags). Wide screens: two independent
-   columns, ring first in the side column. Narrow screens: columns dissolve and items stack in DOM order. */
+/* Home: DOM order = reading order (intro, posts, tags, categories, series, quick access). Wide screens: two
+   independent columns. Narrow screens: columns dissolve and items stack in DOM order. */
 .home-grid {
   display: grid;
   gap: 1.25rem;
@@ -128,7 +128,6 @@
   align-items: start;
 }
 .home-col { display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
-.home-area-ring { order: -1; }
 .grid-kpi { display: grid; gap: 0.75rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .grid-2 { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-3 { display: grid; gap: 1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -140,7 +139,6 @@
 @media (max-width: 61.25em) {
   .home-grid { display: flex; flex-direction: column; gap: 1.5rem; }
   .home-col { display: contents; }
-  .home-area-ring { order: 0; }
   .home-recent > li:nth-child(n + 5) { display: none; }
   .grid-split,
   .grid-reader { grid-template-columns: minmax(0, 1fr); }

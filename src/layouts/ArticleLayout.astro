@@ -39,6 +39,7 @@ const minutes = readingMinutes(post);
 const modified = post.data.last_modified_at ? new Date(post.data.last_modified_at) : undefined;
 const showModified = modified && !Number.isNaN(modified.getTime()) && modified.getTime() > post.data.date.getTime() + 86_400_000;
 const description = excerptOf(post, 200);
+const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
 ---
 <BaseLayout
   title={title}
@@ -54,8 +55,8 @@ const description = excerptOf(post, 200);
 
   <div class="reveal">
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-      <a href="/posts/" class="btn-outline px-3.5 py-1.5 rounded text-sm min-h-11">&lt;- 목록으로 돌아가기</a>
-      <span class="font-mono-code text-xs t-muted">{code} // {mod.label}</span>
+      <a href="/posts/" class="btn-outline px-3.5 py-1.5 rounded text-sm min-h-11" data-back-link>&lt;- 목록으로 돌아가기</a>
+      <span class="font-mono-code text-micro t-muted">{code} · {mod.label}</span>
     </div>
 
     <div class="toc-mobile-wrap"><Toc headings={headings} variant="mobile" /></div>
@@ -110,7 +111,7 @@ const description = excerptOf(post, 200);
               seriesInfo && post.data.series && (
                 <nav class="series-panel mt-5" aria-label={`연재: ${seriesInfo.series.title}`} data-pagefind-ignore>
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-mono-code text-micro t-cyan">SERIES // {seriesInfo.series.title.toUpperCase()}</span>
+                    <span class="text-meta font-semibold t-heading">연재 · {seriesInfo.series.title}</span>
                     <span class="font-mono-code text-micro t-muted">
                       {String(seriesIdx + 1).padStart(2, '0')} / {String(seriesInfo.posts.length).padStart(2, '0')}
                     </span>
@@ -179,9 +180,7 @@ const description = excerptOf(post, 200);
         {
           related.length > 0 && (
             <section class="mt-8" aria-labelledby="related-title" data-pagefind-ignore>
-              <h2 id="related-title" class="font-mono-code text-micro t-cyan tracking-wider mb-3">
-                RELATED LOGS // 관련 글
-              </h2>
+              <h2 id="related-title" class="text-base font-semibold t-heading mb-3">관련 글</h2>
               <ul class="grid-3">
                 {related.map((r) => (
                   <li>
@@ -201,23 +200,37 @@ const description = excerptOf(post, 200);
 
       <aside class="reader-aside space-y-4" aria-label="읽기 보조" data-pagefind-ignore>
         <div class="clean-card p-5">
-          <div class="font-mono-code text-micro t-cyan mb-3">READING PROGRESS</div>
+          <div class="text-sm font-semibold t-heading mb-3">읽기 진행률</div>
           <div class="flex items-center gap-4">
             <svg viewBox="0 0 80 80" class="w-16 h-16 shrink-0" aria-hidden="true">
               <circle cx="40" cy="40" r="32" fill="none" stroke="var(--svg-ring-bg)" stroke-width="5"></circle>
               <circle data-progress-ring cx="40" cy="40" r="32" fill="none" stroke="var(--accent-primary)" stroke-width="5" stroke-dasharray="201.06" stroke-dashoffset="201.06" transform="rotate(-90 40 40)" stroke-linecap="round"></circle>
               <text data-progress-text x="40" y="44.5" text-anchor="middle" fill="var(--text-heading)" font-family="JetBrains Mono Variable, monospace" font-size="13" font-weight="600">0%</text>
             </svg>
-            <div class="text-meta">
-              <div class="t-heading font-semibold text-sm">본문 진행률</div>
-              <div class="t-muted mt-1 leading-snug">본문 영역 기준으로 계산됩니다.</div>
-            </div>
+            <div class="text-meta t-muted leading-snug">본문 영역 기준으로 계산됩니다.</div>
           </div>
         </div>
         <Toc headings={headings} variant="desktop" />
       </aside>
     </div>
   </div>
+
+  {
+    hasToc && (
+      <>
+        <button type="button" id="toc-fab" class="toc-fab js-only" aria-haspopup="dialog" aria-controls="toc-sheet" aria-expanded="false">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 6h16M4 12h10M4 18h13" />
+          </svg>
+          <span>목차</span>
+          <span class="toc-fab-pct" data-progress-label aria-hidden="true">0%</span>
+        </button>
+        <dialog id="toc-sheet" class="toc-sheet" aria-labelledby="toc-title-sheet">
+          <Toc headings={headings} variant="sheet" />
+        </dialog>
+      </>
+    )
+  }
 </BaseLayout>
 
 <style>
@@ -281,29 +294,67 @@ const description = excerptOf(post, 200);
     }
   }
   @media (max-width: 40em) {
-    .module-badge {
-    border: 1px solid var(--mc);
-    color: var(--text-heading);
-    background: color-mix(in srgb, var(--mc) 12%, transparent);
-  }
-  .series-panel {
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--circuit-line);
-    border-left: 3px solid var(--accent-primary);
-    border-radius: 0 6px 6px 0;
-    background: var(--bg-inset);
-  }
-  .series-meter {
-    height: 3px;
-    background: var(--svg-ring-bg);
-  }
-  .series-meter span {
-    display: block;
-    height: 100%;
-    background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
-  }
-  .article-panel {
+    .article-panel {
       padding: 1.2rem;
+    }
+  }
+
+  /* Floating table of contents (small screens only) */
+  .toc-fab {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 40;
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    background: var(--bg-panel);
+    border: 1px solid var(--control-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  }
+  .toc-fab:hover {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+  .toc-fab-pct {
+    font-family: var(--font-mono);
+    font-size: var(--text-micro);
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .toc-sheet {
+    width: 100%;
+    max-width: 40rem;
+    max-height: min(70dvh, 36rem);
+    margin: auto auto 0;
+    padding: 0;
+    border: 1px solid var(--circuit-line);
+    border-bottom: 0;
+    border-radius: 12px 12px 0 0;
+    background: var(--bg-panel);
+    color: inherit;
+    overflow: hidden;
+  }
+  .toc-sheet[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .toc-sheet::backdrop {
+    background: var(--backdrop-modal);
+  }
+  @media (max-width: 61.25em) {
+    .toc-fab {
+      display: inline-flex;
+    }
+    /* Keep the last lines of the page readable above the floating button. */
+    :global(#main-content + footer) {
+      padding-bottom: 4.5rem;
     }
   }
 </style>

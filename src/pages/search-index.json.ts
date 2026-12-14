@@ -1,9 +1,11 @@
 /**
  * Small static index for the command palette's quick links (pages, categories,
- * tags, projects, experiments, recent posts). Full-text article search is Pagefind.
+ * tags, projects, experiments) and every post (title, tags, classification).
+ * Full-text article search is Pagefind; the posts here are the fallback when it is
+ * unavailable, and the five newest are shown before anything is typed.
  */
 import type { APIRoute } from 'astro';
-import { buildTaxonomy, displayTitle, formatDate, getModuleStats, getPosts, logCode } from '../lib/posts';
+import { buildTaxonomy, classificationOf, displayTitle, formatDate, getModuleStats, getPosts, logCode } from '../lib/posts';
 import { SERIES } from '../data/taxonomy';
 import { NAV_ITEMS } from '../lib/site';
 import { PROJECTS } from '../data/projects';
@@ -60,7 +62,17 @@ export const GET: APIRoute = async () => {
         keywords: `${s.id} ${s.description} series 연재 시리즈`,
       })),
     ...tags.map((t) => ({ type: 'TAG', title: `#${t.label}`, sub: `${t.count}개 문서`, url: `/posts/?tag=${encodeURIComponent(t.key)}`, keywords: `${t.variants.join(' ')} tag 태그` })),
-    ...posts.slice(0, 5).map((p) => ({ type: 'LOG', title: displayTitle(p), sub: `${logCode(p, posts)} · ${formatDate(p.data.date)}`, url: p.data.legacyPath, keywords: '', recent: true })),
+    ...posts.map((p, i) => {
+      const c = classificationOf(p);
+      return {
+        type: 'LOG',
+        title: displayTitle(p),
+        sub: `${c.submodule.ko} · ${formatDate(p.data.date)}`,
+        url: p.data.legacyPath,
+        keywords: [logCode(p, posts), ...p.data.tags.map((t) => `#${t} ${t}`), c.module.name, c.module.ko, c.submodule.name, c.submodule.ko].join(' '),
+        ...(i < 5 ? { recent: true } : {}),
+      };
+    }),
   ];
   return new Response(JSON.stringify(items), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 };

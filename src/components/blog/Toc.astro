@@ -2,7 +2,8 @@
 import type { MarkdownHeading } from 'astro';
 interface Props {
   headings: MarkdownHeading[];
-  variant: 'desktop' | 'mobile';
+  /** desktop: sticky side panel · mobile: collapsible block above the article · sheet: floating TOC dialog */
+  variant: 'desktop' | 'mobile' | 'sheet';
 }
 const { headings, variant } = Astro.props;
 const items = headings.filter((h) => h.depth <= 3 && h.slug);
@@ -10,11 +11,25 @@ const base = items.length ? Math.min(...items.map((h) => h.depth)) : 1;
 ---
 {
   items.length > 0 &&
-    (variant === 'desktop' ? (
+    (variant === 'sheet' ? (
+      <nav class="toc-sheet-nav" aria-labelledby="toc-title-sheet">
+        <div class="toc-sheet-head">
+          <h2 id="toc-title-sheet" class="text-base font-semibold t-heading">목차</h2>
+          <button type="button" class="btn-outline rounded px-3 text-sm min-h-10" data-sheet-close>닫기</button>
+        </div>
+        <ul class="toc-sheet-list space-y-0.5">
+          {items.map((h) => (
+            <li style={`--toc-indent:${h.depth - base}`}>
+              <a href={`#${h.slug}`} data-toc-link={h.slug} class="toc-link">
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    ) : variant === 'desktop' ? (
       <nav class="clean-card p-5 toc-desktop" aria-labelledby="toc-title-desktop">
-        <h2 id="toc-title-desktop" class="font-mono-code text-micro t-muted mb-3">
-          <span class="font-sans text-sm font-semibold t-heading">목차</span> · ON THIS PAGE
-        </h2>
+        <h2 id="toc-title-desktop" class="text-sm font-semibold t-heading mb-3">목차</h2>
         <ul class="space-y-0.5">
           {items.map((h) => (
             <li style={`--toc-indent:${h.depth - base}`}>
@@ -28,7 +43,7 @@ const base = items.length ? Math.min(...items.map((h) => h.depth)) : 1;
     ) : (
       <details class="clean-card overflow-hidden toc-mobile mb-5">
         <summary class="px-4 py-3 flex items-center justify-between text-sm font-semibold t-heading bg-inset">
-          <span>목차 (On This Page)</span>
+          <span>목차</span>
           <span class="font-mono-code text-micro t-cyan toc-mobile-icon" aria-hidden="true" />
         </summary>
         <ul class="px-4 py-3 space-y-0.5 border-t b-circuit-soft">
@@ -55,8 +70,8 @@ const base = items.length ? Math.min(...items.map((h) => h.depth)) : 1;
     padding: 0.35rem 0.25rem 0.35rem calc(0.75rem + var(--toc-indent, 0) * 0.85rem);
     border-left: 2px solid var(--circuit-line);
     color: var(--text-muted);
-    font-size: 0.90625rem; /* 14.5px */
-    line-height: 1.45;
+    font-size: 0.96875rem; /* 15.5px */
+    line-height: 1.5;
     transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
   }
   .toc-link:hover {
@@ -86,5 +101,30 @@ const base = items.length ? Math.min(...items.map((h) => h.depth)) : 1;
   .toc-mobile ul {
     max-height: 50vh;
     overflow-y: auto;
+  }
+  .toc-sheet-nav {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .toc-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--circuit-line-soft);
+    background: var(--bg-inset);
+  }
+  .toc-sheet-list {
+    padding: 0.75rem 1rem max(1rem, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+  .toc-sheet-list .toc-link {
+    padding-top: 0.55rem;
+    padding-bottom: 0.55rem;
   }
 </style>
