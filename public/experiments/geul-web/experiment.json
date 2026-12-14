@@ -1,0 +1,13 @@
+{
+  "title": "글 웹 (Geul Web)",
+  "description": "브라우저에서 HWP, HWPX, DOCX 문서를 열고 편집하는 웹 문서 편집기",
+  "tags": [
+    "HWP",
+    "HWPX",
+    "DOCX",
+    "WebAssembly"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "version": "0.1.0"
+}

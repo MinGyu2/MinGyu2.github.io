@@ -1,0 +1,82 @@
+{
+  "rhwp": {
+    "version": "0.9.2",
+    "release": "rhwp/0.9.2-fd2b4fea4f4cafa5/",
+    "jsSha256": "ad677db3d85c6c1142e65fd374c2f0d5853c0e4fbf580c608098ac24c4b2b7a0",
+    "wasmSha256": "a26dc0eace2b4b4a59844eb334c9efacb31e4be4483e20c73aa0360c7db7ecb5",
+    "files": [
+      {
+        "file": "rhwp-LICENSE.txt",
+        "cdn": "LICENSE",
+        "sha256": "1c3a7d5643b163a3ead4965e1bea33b832caee5bfca265efe42afcd7bc696b5b"
+      },
+      {
+        "file": "rhwp-THIRD_PARTY_LICENSES.md.txt",
+        "cdn": "notices/THIRD_PARTY_LICENSES.md",
+        "sha256": "8baadf88fe0fd48aa54b8a3180a626d04052b2c1c6f54204f9058f9ff783491e"
+      },
+      {
+        "file": "rhwp-LICENSE-IJG.txt",
+        "cdn": "notices/vendor/rhwp-jpeg-encoder/LICENSE-IJG",
+        "sha256": "a21e92ec88aefc6823f0c51994783571a849e8d9b43d9ade61ec9d886776721e"
+      },
+      {
+        "file": "rhwp-README.ijg.txt",
+        "cdn": "notices/vendor/rhwp-zune-jpeg/README.ijg",
+        "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"
+      }
+    ],
+    "links": [
+      {
+        "cdn": "third-party/THIRD-PARTY-LICENSES.generated.txt",
+        "sha256": "1696e9944cd174706393352e0ca0dada9093cff0ce81b31d98cfae5e6603689e"
+      },
+      {
+        "cdn": "third-party/RUST-STANDARD-LIBRARY-COPYRIGHT.html",
+        "sha256": "d93d65853736bde4e8649691233a98848ba709673873aeb39487bc1ca6ee292a"
+      },
+      {
+        "cdn": "notices/assets/fonts/LatinModernMath-GUST-FONT-LICENSE.txt",
+        "sha256": "e120f067589d589a9fa436db09940bd2e03b477cf29b15443c6f87d3861f734b"
+      }
+    ]
+  },
+  "wordcraft": {
+    "version": "0.21.0",
+    "release": "wordcraft/0.21.0-26e1a593cc3742f6/",
+    "jsSha256": "6e4682da02f68e910347dd17f6e027b739e6b715e34097398684a72d4bd8701b",
+    "wasmSha256": "5b7989f4a87a16048452c2db76b99743f73c825c54f61089b83f82d36a1601ef",
+    "files": [
+      {
+        "file": "wordcraft-LICENSE-MIT.txt",
+        "cdn": "LICENSE-MIT",
+        "sha256": "fc257de83c44ae49e4aad1cf777b886794be3ac9c8d00c010ef55935d5bbeba5"
+      },
+      {
+        "file": "wordcraft-LICENSE-APACHE.txt",
+        "cdn": "LICENSE-APACHE",
+        "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+      },
+      {
+        "file": "wordcraft-NOTICE.txt",
+        "cdn": "NOTICE",
+        "sha256": "b61ba32c5932f0ddd744ba0d93efb6e4b7045e257a9ebc2c8bc741f89a2c4958"
+      },
+      {
+        "file": "wordcraft-ATTRIBUTION.md.txt",
+        "cdn": "ATTRIBUTION.md",
+        "sha256": "e8169a090c5d36ff7bf36c451aca541145fe11c7d1aac7048a069010c6422ba5"
+      }
+    ],
+    "links": [
+      {
+        "cdn": "third-party/THIRD-PARTY-LICENSES.generated.txt",
+        "sha256": "4993069572d99f9a401627254c366ea2d96d138a85e014bed419cbe8418995f8"
+      },
+      {
+        "cdn": "third-party/RUST-STANDARD-LIBRARY-COPYRIGHT.html",
+        "sha256": "626556344c12679d7cab2c1aa2ce80de01937b62c2c88c62f0650a469be18799"
+      }
+    ]
+  }
+}

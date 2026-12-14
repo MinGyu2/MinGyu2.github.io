@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오픈소스 라이선스 — 글 웹</title>
+<!-- scripts/generate-licenses.mjs가 만든 파일입니다. 손으로 고치지 마세요. -->
+<style>
+body { margin: 0 auto; max-width: 880px; padding: 24px 20px 48px; font: 14px/1.6 system-ui, sans-serif; color: #333; }
+h1 { font-size: 22px; } h2 { margin-top: 32px; font-size: 18px; border-bottom: 1px solid #ddd; } h3 { font-size: 15px; margin-bottom: 4px; }
+small { color: #777; font-weight: normal; } table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #eee; padding: 3px 6px; text-align: left; vertical-align: top; }
+.notice { padding: 10px 14px; background: #f5f5f5; border-left: 3px solid #999; } ul { padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>글 웹 오픈소스 라이선스와 고지</h1>
+<p class="notice">본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.</p>
+
+<h2 id="trademarks">상표권 및 비제휴 안내</h2>
+<p>글 웹은 독립적으로 개발된 문서 편집기입니다.</p>
+<p>한글, 한컴, HWP 및 HWPX는 한컴(Hancom Inc.)의 상표입니다. Microsoft, Microsoft Word 및 Microsoft Office는 Microsoft 그룹의 상표입니다. 그 밖의 상표는 각 소유자의 것입니다.</p>
+<p>본 제품은 한컴 및 Microsoft의 공식 제품이 아니며, 해당 회사의 후원이나 인증을 받지 않았습니다. rhwp와 WordCraft의 저작권자도 본 제품을 후원하거나 보증하지 않습니다.</p>
+
+<h2 id="all">전체 라이선스 보기</h2>
+<p><a href="THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a> — 아래 모든 항목의 저작권 표시와 라이선스 원문을 한 파일에 모았습니다.</p>
+
+<h2 id="engines">문서 엔진</h2>
+<p>두 엔진은 WebAssembly로 CDN에서 받아 브라우저 안에서 실행합니다. 엔진이 쓰는 Rust 의존성의 상세 고지는 CDN에 있습니다(<a href="https://mq-cdn-server.sag02094.workers.dev/THIRD_PARTY_LICENSES.txt">CDN 전체 라이선스 목록</a>).</p>
+<section>
+  <h3>rhwp 0.9.2 <small>HWP · HWPX</small></h3>
+  <p>Copyright (c) 2025-2026 Edward Kim<br>라이선스: MIT · 원본: <a href="https://github.com/edwardkim/rhwp">https://github.com/edwardkim/rhwp</a></p>
+  <ul><li>This software is based in part on the work of the Independent JPEG Group.</li><li>엔진 안에 Latin Modern Math의 수정본(B. Jackowski, P. Strzelczyk, P. Pianowski, GUST Font License)이 들어 있습니다. 그 밖의 글꼴과 자료의 출처·라이선스는 제3자 라이선스 목록에 있습니다.</li><li>배포본은 npm의 @rhwp/core 0.9.2를 바꾸지 않고 CDN에 올린 것입니다.</li></ul>
+  <p>사본: <a href="engines/rhwp-LICENSE.txt">MIT License</a> · <a href="engines/rhwp-THIRD_PARTY_LICENSES.md.txt">제3자 라이선스 목록</a> · <a href="engines/rhwp-LICENSE-IJG.txt">IJG 라이선스(JPEG 인코더)</a> · <a href="engines/rhwp-README.ijg.txt">IJG README(JPEG 디코더)</a><br>
+  CDN: <a href="https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/rhwp/0.9.2-fd2b4fea4f4cafa5/third-party/THIRD-PARTY-LICENSES.generated.txt">Rust 의존성 라이선스 전문</a> · <a href="https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/rhwp/0.9.2-fd2b4fea4f4cafa5/third-party/RUST-STANDARD-LIBRARY-COPYRIGHT.html">Rust 표준 라이브러리 저작권</a> · <a href="https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/rhwp/0.9.2-fd2b4fea4f4cafa5/notices/assets/fonts/LatinModernMath-GUST-FONT-LICENSE.txt">엔진에 든 Latin Modern Math 라이선스</a></p>
+</section>
+<section>
+  <h3>WordCraft 0.21.0 <small>DOCX · DOC</small></h3>
+  <p>Copyright (c) 2026 ArtCraft Team and the WordCraft contributors<br>라이선스: MIT OR Apache-2.0 · 원본: <a href="https://github.com/storytold/wordcraft">https://github.com/storytold/wordcraft</a></p>
+  <ul><li>배포본은 geul-wasm이 storytold/wordcraft v0.21.0에서 문서 엔진만 WebAssembly로 빌드한 것으로, 사용자 화면·글꼴·상표 자료는 들어 있지 않습니다.</li><li>NOTICE와 ATTRIBUTION.md는 WordCraft 프로젝트 전체를 설명합니다.</li><li>ArtCraft 이름, 워드마크, 로고는 ArtCraft Team의 상표로 오픈소스 라이선스에 포함되지 않으며, 본 제품은 이를 쓰지 않습니다.</li></ul>
+  <p>사본: <a href="engines/wordcraft-LICENSE-MIT.txt">MIT License</a> · <a href="engines/wordcraft-LICENSE-APACHE.txt">Apache License 2.0</a> · <a href="engines/wordcraft-NOTICE.txt">NOTICE</a> · <a href="engines/wordcraft-ATTRIBUTION.md.txt">자료 출처(ATTRIBUTION.md)</a><br>
+  CDN: <a href="https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/wordcraft/0.21.0-26e1a593cc3742f6/third-party/THIRD-PARTY-LICENSES.generated.txt">Rust 의존성 라이선스 전문</a> · <a href="https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/wordcraft/0.21.0-26e1a593cc3742f6/third-party/RUST-STANDARD-LIBRARY-COPYRIGHT.html">Rust 표준 라이브러리 저작권</a></p>
+</section>
+
+<h2 id="fonts">글꼴과 아이콘</h2>
+<table>
+<tr><th>글꼴</th><th>라이선스</th><th>원문</th></tr>
+<tr><td>Noto Sans KR<br><small>(c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.</small></td><td>SIL Open Font License 1.1</td><td><a href="fonts/NotoSansKR-OFL.txt">저작권과 전문</a></td></tr>
+<tr><td>Noto Serif KR<br><small>(c) 2017-2024 Adobe (http://www.adobe.com/).</small></td><td>SIL Open Font License 1.1</td><td><a href="fonts/NotoSerifKR-OFL.txt">저작권과 전문</a></td></tr>
+<tr><td>나눔고딕 (Nanum Gothic)<br><small>Copyright © 2011 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.</small></td><td>SIL Open Font License 1.1</td><td><a href="fonts/NanumGothic-OFL.txt">저작권과 전문</a></td></tr>
+<tr><td>나눔명조 (Nanum Myeongjo)<br><small>Copyright © 2010 NHN Corporation. All rights reserved. Font designed by FONTRIX.</small></td><td>SIL Open Font License 1.1</td><td><a href="fonts/NanumMyeongjo-OFL.txt">저작권과 전문</a></td></tr>
+<tr><td>나눔고딕코딩 (Nanum Gothic Coding)<br><small>Copyright © 2009 NHN Corporation. All rights reserved. Font designed by Sandoll Communications Inc.</small></td><td>SIL Open Font License 1.1</td><td><a href="fonts/NanumGothicCoding-OFL.txt">저작권과 전문</a></td></tr>
+<tr><td>Latin Modern Math 1.959 (수식)</td><td>GUST Font License (LPPL 1.3c 이상)</td><td><a href="fonts/LatinModernMath-NOTICE.txt">출처와 변경 기록</a> · <a href="fonts/LatinModernMath-GUST.txt">GUST Font License</a> · <a href="fonts/LPPL-1.3c.txt">LPPL 1.3c</a></td></tr>
+</table>
+<p>아이콘: Lucide (ISC, Copyright (c) 2026 Lucide Icons and Contributors). Feather에서 파생된 아이콘은 MIT, Copyright (c) 2013-present Cole Bemis — <a href="frontend/lucide-react.txt">전문</a></p>
+
+<h2 id="frontend">프론트엔드 라이브러리</h2>
+<p>배포하는 파일에 들어갈 수 있는 npm 패키지 82개입니다. 저작권 표시와 라이선스 원문은 <a href="frontend/licenses.txt">frontend/licenses.txt</a>에 있습니다.</p>
+<table>
+<tr><th>패키지</th><th>버전</th><th>라이선스</th><th>비고</th></tr>
+<tr><td><a href="https://github.com/floating-ui/floating-ui">@floating-ui/core</a></td><td>1.8.0</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/floating-ui/floating-ui">@floating-ui/dom</a></td><td>1.8.0</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/floating-ui/floating-ui">@floating-ui/react-dom</a></td><td>2.1.9</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/floating-ui/floating-ui">@floating-ui/utils</a></td><td>0.2.12</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/fontsource/font-files">@fontsource/nanum-gothic</a></td><td>5.3.1</td><td>OFL-1.1</td><td></td></tr>
+<tr><td><a href="https://github.com/fontsource/font-files">@fontsource/nanum-gothic-coding</a></td><td>5.3.1</td><td>OFL-1.1</td><td></td></tr>
+<tr><td><a href="https://github.com/fontsource/font-files">@fontsource/nanum-myeongjo</a></td><td>5.3.1</td><td>OFL-1.1</td><td></td></tr>
+<tr><td><a href="https://github.com/fontsource/font-files">@fontsource/noto-sans-kr</a></td><td>5.3.2</td><td>OFL-1.1</td><td></td></tr>
+<tr><td><a href="https://github.com/fontsource/font-files">@fontsource/noto-serif-kr</a></td><td>5.3.2</td><td>OFL-1.1</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-accessible-icon</a></td><td>1.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-accordion</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-alert-dialog</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-arrow</a></td><td>1.1.20</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-aspect-ratio</a></td><td>1.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-avatar</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-checkbox</a></td><td>1.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-collapsible</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-collection</a></td><td>1.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-compose-refs</a></td><td>1.1.7</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-context</a></td><td>1.3.2</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-context-menu</a></td><td>2.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-dialog</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-direction</a></td><td>1.2.2</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-dismissable-layer</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-dropdown-menu</a></td><td>2.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-focus-guards</a></td><td>1.2.2</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-focus-scope</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-form</a></td><td>0.3.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-hover-card</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-id</a></td><td>1.1.6</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-label</a></td><td>2.1.20</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-menu</a></td><td>2.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-menubar</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-navigation-menu</a></td><td>1.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-one-time-password-field</a></td><td>0.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-password-toggle-field</a></td><td>0.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-popover</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-popper</a></td><td>1.4.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-portal</a></td><td>1.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-presence</a></td><td>1.1.13</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-primitive</a></td><td>2.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-progress</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-radio-group</a></td><td>1.5.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-roving-focus</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-scroll-area</a></td><td>1.4.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-select</a></td><td>2.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-separator</a></td><td>1.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-slider</a></td><td>1.6.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-slot</a></td><td>1.5.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-switch</a></td><td>1.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-tabs</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-toast</a></td><td>1.3.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-toggle</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-toggle-group</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-toolbar</a></td><td>1.2.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-tooltip</a></td><td>1.4.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-callback-ref</a></td><td>1.1.7</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-controllable-state</a></td><td>1.3.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-effect-event</a></td><td>0.0.7</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-escape-keydown</a></td><td>1.1.8</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-is-hydrated</a></td><td>0.1.5</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-layout-effect</a></td><td>1.1.6</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-previous</a></td><td>1.1.6</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-use-size</a></td><td>1.1.7</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/react-visually-hidden</a></td><td>1.2.16</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">@radix-ui/utils</a></td><td>0.0.5</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/thekashey/detect-node">detect-node-es</a></td><td>1.1.0</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/get-nonce">get-nonce</a></td><td>1.0.1</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/lucide-icons/lucide">lucide-react</a></td><td>1.89.0</td><td>ISC</td><td></td></tr>
+<tr><td><a href="https://github.com/radix-ui/primitives">radix-ui</a></td><td>1.8.4</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/react/react">react</a></td><td>19.3.1</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/react/react">react-dom</a></td><td>19.3.1</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/react-remove-scroll">react-remove-scroll</a></td><td>2.7.2</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/react-remove-scroll-bar">react-remove-scroll-bar</a></td><td>2.3.9</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/react-style-singleton">react-style-singleton</a></td><td>2.2.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/rolldown/rolldown">rolldown</a></td><td>1.4.0</td><td>MIT</td><td>빌드 도구가 넣는 코드</td></tr>
+<tr><td><a href="https://github.com/react/react">scheduler</a></td><td>0.28.0</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/Microsoft/tslib">tslib</a></td><td>2.9.1</td><td>0BSD</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/use-callback-ref/">use-callback-ref</a></td><td>1.3.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/theKashey/use-sidecar">use-sidecar</a></td><td>1.1.3</td><td>MIT</td><td></td></tr>
+<tr><td><a href="https://github.com/vitejs/vite">vite</a></td><td>8.4.2</td><td>MIT</td><td>빌드 도구가 넣는 코드</td></tr>
+<tr><td><a href="https://github.com/pmndrs/zustand">zustand</a></td><td>5.1.0</td><td>MIT</td><td></td></tr>
+</table>
+</body>
+</html>

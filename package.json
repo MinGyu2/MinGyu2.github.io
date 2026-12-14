@@ -17,6 +17,7 @@
     "verify:site": "node scripts/verify-site.mjs",
     "verify:migration": "node scripts/verify-migration.mjs",
     "test:experiments": "node scripts/test-experiments.mjs",
+    "sync:geul-web": "node scripts/sync-geul-web.mjs",
     "sync:image-to-text": "bash scripts/sync-image-to-text.sh",
     "watch:image-to-text": "bash scripts/sync-image-to-text.sh --watch"
   },

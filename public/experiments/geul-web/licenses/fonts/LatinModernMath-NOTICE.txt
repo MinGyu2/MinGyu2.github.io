@@ -1,0 +1,74 @@
+Latin Modern Math — distribution notice and change log
+(Latin Modern Math 배포 고지와 변경 기록)
+
+Files distributed by geul-web
+-----------------------------
+  assets/LatinModernMath-Regular-<hash>.woff2   (source: src/assets/fonts/LatinModernMath-Regular.woff2)
+  assets/LatinModernMath-Regular-<hash>.woff    (source: src/assets/fonts/LatinModernMath-Regular.woff)
+
+The WOFF2 file draws equations on screen; the WOFF file is read by the DOCX
+engine worker, which cannot decode WOFF2.
+
+Original Work
+-------------
+  Name:      Latin Modern Math, version 1.959
+  Copyright: Copyright 2012--2014 for Latin Modern Math OTF by B. Jackowski,
+             P. Strzelczyk and P. Pianowski (on behalf of TeX users groups).
+  Notice in the font (name ID 0, unchanged):
+             Copyright 2012--2014 for Latin Modern Math OTF by B. Jackowski, P. Strzelczyk and P. Pianowski (on behalf of TeX users groups). This work is released under the GUST Font License -- see http://tug.org/fonts/licenses/GUST-FONT-LICENSE.txt for details.
+  License:   GUST Font License — the LaTeX Project Public License (LPPL),
+             version 1.3c or later, with an additional request.
+             See LatinModernMath-GUST.txt and LPPL-1.3c.txt in this folder.
+  Package:   CTAN lm-math, https://ctan.org/pkg/lm-math
+  File:      fonts/lm-math/opentype/latinmodern-math.otf
+             (733,736 bytes, SHA-256
+             6075562b771f8b82f0c179e363389684f2dd09de30038269e2628e504bd7be0f)
+
+How to obtain the complete, unmodified Work (LPPL 1.3c, clause 6d)
+------------------------------------------------------------------
+  https://ctan.org/pkg/lm-math
+  https://mirrors.ctan.org/fonts/lm-math.zip
+
+Nature of the changes (LPPL 1.3c, clause 6b)
+--------------------------------------------
+These files are a Derived Work of Latin Modern Math. They were made by
+geul-web, which is not the Current Maintainer of the Work.
+
+1. Only the font file was taken from the lm-math package. The documentation
+   and other files of the package are not distributed with geul-web.
+2. The container format was converted from OpenType/CFF (.otf) to
+   WOFF 1.0 (zlib) and WOFF 2.0 (Brotli).
+3. The OpenType tables CFF, FFTM, GDEF, GPOS, GSUB, MATH, OS/2, cmap, hhea,
+   hmtx, maxp, name and post are byte-for-byte identical to the original.
+4. In the 'head' table the conversion recomputed checkSumAdjustment, set
+   bit 11 of flags ("font data has been losslessly transformed") and changed
+   the 'modified' timestamp. No other field was changed.
+5. A WOFF extended metadata block was added to both files. It identifies
+   the file as a converted version, gives the copyright and license, and
+   refers to this notice.
+
+Glyph outlines, metrics and font names are unchanged. The font still calls
+itself "Latin Modern Math". The GUST Font License requests, but does not
+legally require, that derived works be renamed; the name was kept because
+only the container format was changed.
+
+Support (LPPL 1.3c, clause 6c)
+------------------------------
+The authors of Latin Modern Math and the GUST e-foundry do not provide
+support for these converted files. Please report problems with them to the
+geul-web project, not to the original authors.
+
+Copy inside the HWP engine
+--------------------------
+The rhwp WebAssembly engine, loaded from the CDN, contains its own modified
+copy of Latin Modern Math. Its notices are published with the engine:
+https://mq-cdn-server.sag02094.workers.dev/external/geul-wasm/rhwp/0.9.2-fd2b4fea4f4cafa5/notices/assets/fonts/LatinModernMath-GUST-FONT-LICENSE.txt
+
+한국어 요약
+-----------
+- 원본: CTAN lm-math의 Latin Modern Math 1.959(latinmodern-math.otf),
+  저작권 B. Jackowski, P. Strzelczyk, P. Pianowski, GUST Font License(LPPL 1.3c 이상).
+- 바꾼 것: 글꼴 파일만 가져와 WOFF와 WOFF2로 담았습니다. 'head' 표의 체크섬·플래그·
+  수정 시각 말고는 모든 표가 원본과 같고, 변환본임을 밝히는 WOFF 메타데이터를 더했습니다.
+- 원본 받기: https://ctan.org/pkg/lm-math
+- 원저작자는 이 변환본을 지원하지 않습니다. 문제는 글 웹 쪽에 알려 주세요.

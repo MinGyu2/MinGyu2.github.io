@@ -157,6 +157,14 @@ registered in `src/data/experiments.ts` with a catalog `path`. If a folder with 
 later under `public/experiments/`, the folder wins and the entry keeps its registered code; there is
 no duplicate. The old `/lab/#payload-inspector` link forwards to `/lab/payload-inspector/`.
 
+### Update Geul Web
+
+After updating Geul Web, build it in its project directory, then run `npm run sync:geul-web`
+in this repository to copy the latest build into `public/experiments/geul-web/`. The sync
+script uses `/home/nix/share/ai-prj/geul-web` by default. Set `GEUL_WEB_DIR` to use another
+checkout. Finish with `npm run build` here. The sync updates the experiment version and
+keeps its catalog metadata.
+
 ### GitHub Pages limits
 
 Plain WebAssembly works. Features that need cross-origin isolation (`SharedArrayBuffer`, WASM threads)
