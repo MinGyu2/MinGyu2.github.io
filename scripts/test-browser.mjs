@@ -61,6 +61,7 @@ let delayFragmentMs = 0;
 let failSearch = false;
 let fragmentRequestsStarted = 0;
 let fragmentResponsesServed = 0;
+let fragmentResponsesAborted = 0;
 
 let server = null;
 let userDataDir = null;
@@ -115,7 +116,7 @@ async function startServer() {
       return;
     }
     const sendFile = () => {
-      if (isPagefindQueryAsset && delayFragmentMs > 0) fragmentResponsesServed++;
+      if (res.writableEnded || res.destroyed) return;
       const file = resolveDistFile(urlPath);
       if (!file) {
         res.writeHead(403);
@@ -144,9 +145,17 @@ async function startServer() {
       });
       stream.pipe(res);
     };
-    if (delayFragmentMs > 0 && isPagefindQueryAsset) {
+    const trackFragment = delayFragmentMs > 0 && isPagefindQueryAsset;
+    if (trackFragment) {
       fragmentRequestsStarted++;
-      setTimeout(sendFile, delayFragmentMs);
+      res.once('finish', () => {
+        if (res.statusCode === 200) fragmentResponsesServed++;
+      });
+      res.once('close', () => {
+        if (!res.writableFinished) fragmentResponsesAborted++;
+      });
+      const timer = setTimeout(sendFile, delayFragmentMs);
+      res.once('close', () => clearTimeout(timer));
     } else {
       sendFile();
     }
@@ -376,6 +385,7 @@ async function testSearchCancellation(base) {
   delayFragmentMs = 450;
   fragmentRequestsStarted = 0;
   fragmentResponsesServed = 0;
+  fragmentResponsesAborted = 0;
   try {
     await evalJs(`(() => {
       const input = document.getElementById('search-input');
@@ -398,9 +408,11 @@ async function testSearchCancellation(base) {
     })()`);
     const waitServed = async () => {
       const start = Date.now();
-      while (fragmentResponsesServed < fragmentRequestsStarted && Date.now() - start < 4000) await sleep(30);
+      while (fragmentResponsesServed + fragmentResponsesAborted < fragmentRequestsStarted && Date.now() - start < 4000) await sleep(30);
     };
     await waitServed();
+    // Allow the browser's worker/promise handlers to settle after the finished HTTP response arrives
+    await evalJs(`new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)))`);
     await waitUntil(
       'full-text cancel settled after Pagefind fragment responses',
       `document.getElementById('search-status')?.textContent === '' && document.querySelectorAll('#search-results [role="option"]').length > 0`,
@@ -416,13 +428,14 @@ async function testSearchCancellation(base) {
   })`);
   check(
     fragmentRequestsStarted >= 1 &&
+      fragmentResponsesAborted === 0 &&
       fragmentResponsesServed >= fragmentRequestsStarted &&
       asyncCancel.path === '/posts/' &&
       asyncCancel.open &&
       asyncCancel.value === '' &&
       asyncCancel.focused,
     'Search: Enter queued during active Pagefind fragment query is cancelled on clear',
-    JSON.stringify({ fragmentRequestsStarted, fragmentResponsesServed, ...asyncCancel }),
+    JSON.stringify({ fragmentRequestsStarted, fragmentResponsesServed, fragmentResponsesAborted, ...asyncCancel }),
   );
 }
 
