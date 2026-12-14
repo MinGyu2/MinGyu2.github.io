@@ -84,13 +84,16 @@ export function patchHistoryState(patch: EntryState) {
 
 /**
  * In-page links (TOC, footnotes) create new history entries with an empty state. Copy this page's
- * state onto them so reload and back/forward keep working from any section.
+ * state onto them (before popstate listeners like reader-code read history.state) so reload and
+ * back/forward keep working from any section.
  */
 export function carryStateAcrossHashChanges() {
   pageState ??= currentState();
-  window.addEventListener('hashchange', () => {
+  const sync = () => {
     const now = currentState();
     if (!now && pageState) history.replaceState(pageState, '', location.href);
     else if (now) pageState = now;
-  });
+  };
+  window.addEventListener('popstate', sync);
+  window.addEventListener('hashchange', sync);
 }

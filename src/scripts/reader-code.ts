@@ -137,6 +137,17 @@ export function initCodeBlocks(content: HTMLElement, prefs: { wrap: boolean; col
     setOpen(userOpen.has(index));
   });
 
+  if (collapsibles.length) {
+    // Store an explicit initial array so traversing back to the first entry is never mistaken for a new empty hash entry.
+    if (!Array.isArray((history.state as { codeOpen?: unknown } | null)?.codeOpen)) saveOpen();
+    window.addEventListener('popstate', () => {
+      const restored = openFromHistory();
+      userOpen.clear();
+      for (const index of restored) userOpen.add(index);
+      for (const c of collapsibles) c.setOpen(userOpen.has(c.index));
+    });
+  }
+
   return {
     setWrapAll(on) {
       for (const { pre, btn } of wrapButtons) {

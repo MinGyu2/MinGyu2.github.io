@@ -102,13 +102,15 @@ export function initImageViewer(content: HTMLElement) {
   });
 
   // Double click (mouse) / double tap (touch) toggles at the pointer position.
+  let lastPointerType = '';
   stage.addEventListener('dblclick', (e) => {
+    if (lastPointerType === 'touch') return;
     const r = stage.getBoundingClientRect();
     toggle(e.clientX - r.left, e.clientY - r.top);
   });
   let lastTap = { t: 0, x: 0, y: 0 };
   stage.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'touch') return;
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
     const now = performance.now();
     if (now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
       const r = stage.getBoundingClientRect();
@@ -122,6 +124,7 @@ export function initImageViewer(content: HTMLElement) {
   let dragged = false;
   let startedOnBackdrop = false;
   stage.addEventListener('pointerdown', (e) => {
+    lastPointerType = e.pointerType;
     dragged = false;
     startedOnBackdrop = e.target === stage && e.button === 0 && e.isPrimary;
     if (e.pointerType !== 'mouse' || e.button !== 0 || !stage.classList.contains('is-pannable')) return;
@@ -146,6 +149,7 @@ export function initImageViewer(content: HTMLElement) {
     endDrag();
     startedOnBackdrop = false;
     dragged = false;
+    lastTap = { t: 0, x: 0, y: 0 };
   });
 
   window.addEventListener('resize', () => {
@@ -155,6 +159,8 @@ export function initImageViewer(content: HTMLElement) {
     endDrag();
     startedOnBackdrop = false;
     dragged = false;
+    lastTap = { t: 0, x: 0, y: 0 };
+    lastPointerType = '';
     big.removeAttribute('src');
     document.documentElement.style.overflow = '';
   });
