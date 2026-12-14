@@ -348,18 +348,25 @@ async function testSearchCancellation(base) {
   await waitUntil(
     'immediate search cancel settle',
     `document.getElementById('search-status')?.textContent === '' &&
+     document.querySelectorAll('#search-results [role="option"]').length > 0 &&
      document.getElementById('search-results')?.textContent.includes('바로가기 · 최근 글') &&
      !document.getElementById('search-results')?.textContent.includes('게시글 본문') &&
      !document.getElementById('search-results')?.textContent.includes('페이지 · 분류')`,
   );
   const syncCancel = await evalJs(`(() => {
     const resultsText = document.getElementById('search-results')?.textContent ?? '';
+    const optionCount = document.querySelectorAll('#search-results [role="option"]').length;
     return {
       path: location.pathname,
       open: document.getElementById('search-dialog').open,
       value: document.getElementById('search-input').value,
       focused: document.activeElement === document.getElementById('search-input'),
-      restoredDefaultResults: resultsText.includes('바로가기 · 최근 글') && !resultsText.includes('게시글 본문') && !resultsText.includes('페이지 · 분류'),
+      optionCount,
+      restoredDefaultResults:
+        optionCount > 0 &&
+        resultsText.includes('바로가기 · 최근 글') &&
+        !resultsText.includes('게시글 본문') &&
+        !resultsText.includes('페이지 · 분류'),
     };
   })()`);
   check(
@@ -423,6 +430,7 @@ async function testSearchCancellation(base) {
     await waitUntil(
       'full-text cancel settled after Pagefind fragment responses',
       `document.getElementById('search-status')?.textContent === '' &&
+       document.querySelectorAll('#search-results [role="option"]').length > 0 &&
        document.getElementById('search-results')?.textContent.includes('바로가기 · 최근 글') &&
        !document.getElementById('search-results')?.textContent.includes('게시글 본문') &&
        !document.getElementById('search-results')?.textContent.includes('페이지 · 분류')`,
@@ -432,12 +440,18 @@ async function testSearchCancellation(base) {
   }
   const asyncCancel = await evalJs(`(() => {
     const resultsText = document.getElementById('search-results')?.textContent ?? '';
+    const optionCount = document.querySelectorAll('#search-results [role="option"]').length;
     return {
       path: location.pathname,
       open: document.getElementById('search-dialog').open,
       value: document.getElementById('search-input').value,
       focused: document.activeElement === document.getElementById('search-input'),
-      restoredDefaultResults: resultsText.includes('바로가기 · 최근 글') && !resultsText.includes('게시글 본문') && !resultsText.includes('페이지 · 분류'),
+      optionCount,
+      restoredDefaultResults:
+        optionCount > 0 &&
+        resultsText.includes('바로가기 · 최근 글') &&
+        !resultsText.includes('게시글 본문') &&
+        !resultsText.includes('페이지 · 분류'),
     };
   })()`);
   check(
