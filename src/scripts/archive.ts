@@ -10,27 +10,20 @@
  *   `order`), so keyboard and screen-reader order match what is shown, and the page
  *   limit applies after sorting.
  * - Return to the list: the current list URL, the number of posts revealed with
- *   "더 보기" and the scroll position are kept in history.state (browser back) and in
- *   sessionStorage (the article's "목록으로" link, see article.ts).
+ *   "더 보기" and the scroll position are kept in history.state (browser back) and handed
+ *   to the opened article only (see archive-return.ts).
  */
-import { ARCHIVE_RESTORE_KEY, ARCHIVE_RETURN_KEY } from './archive-return';
+import {
+  ARCHIVE_RESTORE_KEY,
+  ARCHIVE_RETURN_KEY,
+  isListState,
+  putSession,
+  takeSession,
+  type ListState,
+  type ReturnState,
+} from './archive-return';
 
 const PAGE_SIZE = 20;
-
-interface ReturnState {
-  url: string;
-  limit: number;
-  scrollY: number;
-}
-
-function readReturn(): ReturnState | null {
-  try {
-    const v = JSON.parse(sessionStorage.getItem(ARCHIVE_RETURN_KEY) ?? 'null') as ReturnState | null;
-    return v && typeof v.url === 'string' && Number.isFinite(v.limit) && Number.isFinite(v.scrollY) ? v : null;
-  } catch {
-    return null;
-  }
-}
 
 export function initArchive() {
   const list = document.getElementById('log-list');
@@ -82,21 +75,15 @@ export function initArchive() {
 
   // Restore "더 보기" and scroll: browser back/reload (history.state) or the article's back link.
   let restoreScroll: number | null = null;
-  const fromHistory = (history.state as { archive?: ReturnState } | null)?.archive;
-  let restoreFlag = false;
-  try {
-    restoreFlag = sessionStorage.getItem(ARCHIVE_RESTORE_KEY) === '1';
-    sessionStorage.removeItem(ARCHIVE_RESTORE_KEY);
-  } catch {
-    /* storage unavailable */
-  }
-  const saved = fromHistory?.url === listUrl() ? fromHistory : restoreFlag ? readReturn() : null;
-  if (saved && saved.url === listUrl()) {
+  const fromHistory = (history.state as { archive?: unknown } | null)?.archive;
+  const handedBack = takeSession(ARCHIVE_RESTORE_KEY, isListState);
+  const saved = [fromHistory, handedBack].find((v): v is ListState => isListState(v) && v.url === listUrl());
+  if (saved) {
     state.limit = Math.max(PAGE_SIZE, Math.ceil(saved.limit / PAGE_SIZE) * PAGE_SIZE);
     restoreScroll = saved.scrollY;
   }
 
-  function snapshot(): ReturnState {
+  function snapshot(): ListState {
     return { url: listUrl(), limit: state.limit, scrollY: Math.round(window.scrollY) };
   }
 
@@ -113,15 +100,12 @@ export function initArchive() {
     history.replaceState({ archive: { url, limit: state.limit, scrollY: Math.round(window.scrollY) } }, '', url);
   }
 
-  /** Remember where the reader left the list (called before leaving for an article). */
-  function remember() {
+  /** Remember where the reader left the list, addressed to the article being opened. */
+  function remember(link: HTMLAnchorElement) {
     const s = snapshot();
     history.replaceState({ archive: s }, '', s.url);
-    try {
-      sessionStorage.setItem(ARCHIVE_RETURN_KEY, JSON.stringify(s));
-    } catch {
-      /* storage unavailable: browser back still works through history.state */
-    }
+    const handoff: ReturnState = { ...s, targetPath: link.pathname };
+    putSession(ARCHIVE_RETURN_KEY, handoff);
   }
 
   function renderExtraChips() {
@@ -210,6 +194,7 @@ export function initArchive() {
       state.module = next;
       state.limit = PAGE_SIZE;
       apply();
+      revealPressed();
     }),
   );
   subChips.forEach((c) =>
@@ -275,19 +260,49 @@ export function initArchive() {
   });
 
   // Leaving for an article (click, middle-click or the page being hidden): remember the list state.
-  list.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('a.post-card-link')) remember();
-  });
-  list.addEventListener('auxclick', (e) => {
-    if ((e.target as HTMLElement).closest('a.post-card-link')) remember();
-  });
+  const onLeave = (e: MouseEvent) => {
+    const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.post-card-link');
+    if (link) remember(link);
+  };
+  list.addEventListener('click', onLeave);
+  list.addEventListener('auxclick', onLeave);
   window.addEventListener('pagehide', () => {
     const s = snapshot();
     history.replaceState({ archive: s }, '', s.url);
   });
 
+  // Swipeable chip rows (small screens): show a fade/arrow while more chips are off to the right,
+  // and bring the selected chip into view (e.g. a module chosen through the URL).
+  const scrollers = Array.from(document.querySelectorAll<HTMLElement>('[data-chip-scroll]'));
+  const syncOverflow = () => {
+    for (const wrap of scrollers) {
+      const row = wrap.querySelector<HTMLElement>('.chip-row');
+      if (!row) continue;
+      const more = row.scrollWidth - row.clientWidth - row.scrollLeft > 4;
+      wrap.toggleAttribute('data-more', more);
+    }
+  };
+  const revealPressed = () => {
+    for (const wrap of scrollers) {
+      const row = wrap.querySelector<HTMLElement>('.chip-row');
+      const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]:not([hidden])');
+      if (!row || !chip || row.scrollWidth <= row.clientWidth) continue;
+      const left = chip.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+      const target = left - (row.clientWidth - chip.offsetWidth) / 2;
+      row.scrollTo({ left: Math.max(0, target), behavior: 'instant' });
+    }
+    syncOverflow();
+  };
+  for (const wrap of scrollers) {
+    const row = wrap.querySelector<HTMLElement>('.chip-row');
+    row?.addEventListener('scroll', syncOverflow, { passive: true });
+    wrap.querySelector('[data-chip-more]')?.addEventListener('click', () => row?.scrollBy({ left: row.clientWidth * 0.7, behavior: 'smooth' }));
+  }
+  window.addEventListener('resize', syncOverflow, { passive: true });
+
   if (restoreScroll !== null) history.scrollRestoration = 'manual';
   apply();
+  revealPressed();
   if (restoreScroll !== null) restoreScrollTo(restoreScroll, list);
 }
 

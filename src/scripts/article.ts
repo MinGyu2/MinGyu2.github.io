@@ -1,10 +1,24 @@
 /**
  * Article reader behaviour: reading progress (article content only), scroll spy,
  * the mobile table of contents (inline + floating sheet), the "back to list" link,
- * and code/table/image helpers (copy, line wrap, long-code collapse, scroll hint, zoom).
+ * reading settings, and code/table/image helpers (see reader-code.ts, image-viewer.ts).
  */
-import { copyText, showToast } from './copy';
-import { ARCHIVE_RESTORE_KEY, ARCHIVE_RETURN_KEY } from './archive-return';
+import {
+  ARCHIVE_RESTORE_KEY,
+  ARCHIVE_RETURN_KEY,
+  LIST_PATH,
+  carryStateAcrossHashChanges,
+  isListState,
+  isReturnState,
+  patchHistoryState,
+  putSession,
+  samePath,
+  takeSession,
+  type ListState,
+} from './archive-return';
+import { initCodeBlocks } from './reader-code';
+import { initImageViewer } from './image-viewer';
+import { initReaderSettings, loadPrefs } from './reader-settings';
 
 const RING_C = 201.06;
 
@@ -27,9 +41,12 @@ export function initArticle() {
   const pctLabels = Array.from(document.querySelectorAll<HTMLElement>('[data-progress-label]'));
   const headings = Array.from(content.querySelectorAll<HTMLElement>('h1[id], h2[id], h3[id]'));
   const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  const fab = document.getElementById('toc-fab');
   let lastPct = -1;
   let lastActive: string | null = null;
   let pending = false;
+  let lastY = window.scrollY;
+  let fabState = '';
 
   function compute() {
     pending = false;
@@ -52,6 +69,7 @@ export function initArticle() {
       if (ringText) ringText.textContent = `${pct}%`;
       for (const l of pctLabels) l.textContent = `${pct}%`;
     }
+    updateFab(rect, headerH);
 
     if (!headings.length || !links.length) return;
     const trigger = headerH + 32;
@@ -69,6 +87,23 @@ export function initArticle() {
         else l.removeAttribute('aria-current');
       }
       revealActive('.toc-desktop');
+    }
+  }
+  /**
+   * Floating TOC (small screens): hidden before the reader reaches the article body and once the
+   * body has ended (comments, prev/next links); compact while scrolling down, full when scrolling up.
+   */
+  function updateFab(rect: DOMRect, headerH: number) {
+    if (!fab) return;
+    const y = window.scrollY;
+    const dy = y - lastY;
+    lastY = y;
+    const inBody = rect.top < headerH + 120 && rect.bottom > window.innerHeight * 0.55;
+    let next = !inBody ? 'hidden' : dy > 6 ? 'compact' : dy < -6 ? 'full' : fabState === 'hidden' || !fabState ? 'full' : fabState;
+    if (fab.getAttribute('aria-expanded') === 'true') next = fabState || 'full';
+    if (next !== fabState) {
+      fabState = next;
+      fab.dataset.state = next;
     }
   }
   /** Keep the active entry of a scrollable TOC list in view. */
@@ -100,9 +135,8 @@ export function initArticle() {
     }),
   );
 
-  // Floating TOC (small screens): a sheet with the current section highlighted by the scroll spy.
+  // Floating TOC sheet with the current section highlighted by the scroll spy.
   const sheet = document.getElementById('toc-sheet') as HTMLDialogElement | null;
-  const fab = document.getElementById('toc-fab');
   if (sheet && fab) {
     fab.addEventListener('click', () => {
       sheet.showModal();
@@ -117,110 +151,49 @@ export function initArticle() {
     });
   }
 
+  carryStateAcrossHashChanges();
   initBackLink();
-  initCodeBlocks(content);
+  const prefs = loadPrefs();
+  const code = initCodeBlocks(content, prefs);
+  initReaderSettings(prefs, { onWrap: (on) => code.setWrapAll(on), onCollapse: (on) => code.setCollapseEnabled(on) });
   initTables(content);
-  initImageZoom(content);
+  initImageViewer(content);
 }
 
 /**
- * "목록으로 돌아가기": return to the list the reader came from (filters, "더 보기" count and
- * scroll position are restored by archive.ts); direct visits keep the plain /posts/ link.
+ * "목록으로 돌아가기": return to the exact list view the reader came from (filters, "더 보기" count,
+ * scroll position — restored by archive.ts). The list state is accepted only when it was addressed
+ * to this article and the page was opened from the list; it is then attached to this page's own
+ * history entry. Any other entry (direct visit, home, related posts) gets the plain /posts/ link.
  */
 function initBackLink() {
   const back = document.querySelector<HTMLAnchorElement>('[data-back-link]');
   if (!back) return;
-  let saved: { url?: unknown } | null = null;
-  try {
-    saved = JSON.parse(sessionStorage.getItem(ARCHIVE_RETURN_KEY) ?? 'null');
-  } catch {
-    return;
+  let listState: ListState | null = null;
+  const fromEntry = (history.state as { archiveReturn?: unknown } | null)?.archiveReturn;
+  if (isListState(fromEntry)) listState = fromEntry;
+  // Always consumed, so a stale hand-off can never reach a later article.
+  const handoff = takeSession(ARCHIVE_RETURN_KEY, isReturnState);
+  if (!listState && handoff && samePath(handoff.targetPath, location.pathname) && cameFromList()) {
+    listState = { url: handoff.url, limit: handoff.limit, scrollY: handoff.scrollY };
+    patchHistoryState({ archiveReturn: listState });
   }
-  const url = typeof saved?.url === 'string' ? saved.url : '';
-  // Only same-site archive URLs (never an arbitrary stored value).
-  if (!/^\/posts\/(\?[^#]*)?$/.test(url)) return;
-  back.href = url;
+  if (!listState) return;
+  const state = listState;
+  back.href = state.url;
   back.addEventListener('click', (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    try {
-      sessionStorage.setItem(ARCHIVE_RESTORE_KEY, '1');
-    } catch {
-      /* storage unavailable: the filters still come back through the URL */
-    }
+    putSession(ARCHIVE_RESTORE_KEY, state);
   });
 }
 
-const COLLAPSE_LINES = 30;
-
-function initCodeBlocks(content: HTMLElement) {
-  // Code copy buttons (rendered hidden at build time).
-  content.querySelectorAll<HTMLButtonElement>('[data-copy-code]').forEach((btn) => {
-    btn.hidden = false;
-    btn.setAttribute('aria-label', '코드 복사');
-    btn.addEventListener('click', async () => {
-      const code = btn.closest('figure')?.querySelector('pre code');
-      const ok = await copyText(code?.textContent ?? '');
-      btn.dataset.state = ok ? 'done' : 'error';
-      btn.textContent = ok ? '복사됨' : '실패';
-      showToast(ok ? '코드가 복사되었습니다' : '복사에 실패했습니다', ok ? 'ok' : 'error');
-      window.setTimeout(() => {
-        btn.textContent = '복사';
-        delete btn.dataset.state;
-      }, 1800);
-    });
-  });
-
-  content.querySelectorAll<HTMLElement>('figure.code-block').forEach((figure, i) => {
-    const pre = figure.querySelector<HTMLPreElement>('pre');
-    const head = figure.querySelector<HTMLElement>('.code-head');
-    const copy = head?.querySelector<HTMLButtonElement>('[data-copy-code]');
-    if (!pre || !head) return;
-
-    // Line wrap toggle, only where lines actually overflow.
-    const tools = document.createElement('span');
-    tools.className = 'code-tools';
-    const wrap = document.createElement('button');
-    wrap.type = 'button';
-    wrap.className = 'code-copy';
-    wrap.textContent = '줄바꿈';
-    wrap.setAttribute('aria-pressed', 'false');
-    wrap.setAttribute('aria-label', '코드 줄바꿈');
-    wrap.hidden = pre.scrollWidth <= pre.clientWidth + 1;
-    wrap.addEventListener('click', () => {
-      const on = pre.classList.toggle('is-wrapped');
-      wrap.setAttribute('aria-pressed', String(on));
-    });
-    if (copy) copy.replaceWith(tools);
-    tools.append(wrap);
-    if (copy) tools.append(copy);
-    else head.append(tools);
-    if ('ResizeObserver' in window) {
-      new ResizeObserver(() => {
-        if (!pre.classList.contains('is-wrapped')) wrap.hidden = pre.scrollWidth <= pre.clientWidth + 1;
-      }).observe(pre);
-    }
-
-    // Long code: show a preview with an expand button.
-    const lines = pre.querySelectorAll('.line').length || (pre.textContent ?? '').split('\n').length;
-    if (lines <= COLLAPSE_LINES) return;
-    if (!pre.id) pre.id = `code-${i + 1}`;
-    figure.classList.add('is-collapsed');
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'code-expand';
-    expand.setAttribute('aria-controls', pre.id);
-    const label = (open: boolean) => {
-      expand.textContent = open ? '코드 접기' : `전체 코드 펼치기 (${lines}줄)`;
-      expand.setAttribute('aria-expanded', String(open));
-    };
-    label(false);
-    expand.addEventListener('click', () => {
-      const open = figure.classList.toggle('is-collapsed') === false;
-      label(open);
-      if (!open) figure.scrollIntoView({ block: 'nearest' });
-    });
-    figure.append(expand);
-  });
+function cameFromList(): boolean {
+  try {
+    const ref = new URL(document.referrer);
+    return ref.origin === location.origin && samePath(ref.pathname, LIST_PATH);
+  } catch {
+    return false;
+  }
 }
 
 /** Wide tables scroll on their own; say so and show edge shadows when they overflow. */
@@ -243,37 +216,5 @@ function initTables(content: HTMLElement) {
     };
     check();
     if ('ResizeObserver' in window) new ResizeObserver(check).observe(el);
-  }
-}
-
-/** Click an image to view it full size (images that are links keep their link). */
-function initImageZoom(content: HTMLElement) {
-  const images = Array.from(content.querySelectorAll<HTMLImageElement>('img')).filter((img) => !img.closest('a, .gist'));
-  if (!images.length || typeof HTMLDialogElement !== 'function') return;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'image-zoom';
-  dialog.setAttribute('aria-label', '이미지 크게 보기');
-  const big = document.createElement('img');
-  big.alt = '';
-  dialog.append(big);
-  dialog.addEventListener('click', () => dialog.close());
-  document.body.append(dialog);
-  for (const img of images) {
-    img.dataset.zoomable = '';
-    img.tabIndex = 0;
-    img.setAttribute('role', 'button');
-    img.setAttribute('aria-label', `${img.alt ? `${img.alt} — ` : ''}이미지 크게 보기`);
-    const open = () => {
-      big.src = img.currentSrc || img.src;
-      big.alt = img.alt;
-      dialog.showModal();
-    };
-    img.addEventListener('click', open);
-    img.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open();
-      }
-    });
   }
 }

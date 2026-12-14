@@ -3,8 +3,9 @@
    ========================================================================= */
 @layer components {
 .article-prose {
-  font-size: 1.125rem; /* 18px */
-  line-height: 1.8;
+  /* Reading settings (reader-settings.ts) override these two variables. */
+  font-size: var(--prose-size, 1.125rem); /* 18px */
+  line-height: var(--prose-leading, 1.8);
   letter-spacing: -0.01em; /* slightly tighter for mixed Korean/Latin paragraphs */
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -24,21 +25,22 @@
   text-wrap: pretty;
 }
 .article-prose h1 {
-  font-size: 1.625rem;
+  font-size: 1.5em;
   margin: 2.6rem 0 1.05rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--circuit-line);
 }
 .article-prose h2 {
-  font-size: 1.45rem;
+  font-size: 1.3333em; /* 24px at 18px */
   margin: 3rem 0 1.2rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--circuit-line-soft);
 }
-.article-prose h3 { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
-.article-prose h4 { font-size: 1.125rem; margin: 1.7rem 0 0.6rem; }
+.article-prose h3 { font-size: 1.1667em; /* 21px */ margin: 2rem 0 0.75rem; }
+/* H4 is one step above body text, so it never reads as a bold paragraph. */
+.article-prose h4 { font-size: 1.0556em; /* 19px */ font-weight: 700; margin: 1.7rem 0 0.6rem; }
 .article-prose h5,
-.article-prose h6 { font-size: 1.0625rem; margin: 1.5rem 0 0.5rem; color: var(--text-muted); }
+.article-prose h6 { font-size: 1em; margin: 1.5rem 0 0.5rem; color: var(--text-muted); }
 
 .article-prose p { margin: 0 0 1.4rem; }
 .article-prose a {
@@ -328,31 +330,73 @@ pre.astro-code.is-wrapped {
   cursor: pointer;
 }
 .code-expand:hover { text-decoration: underline; }
+.code-expand[hidden] { display: none; }
+.code-fold-note {
+  margin-right: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--text-muted);
+}
+.code-fold-note:empty { display: none; }
 
-/* Image zoom (article.ts) */
-.image-zoom {
-  max-width: 100vw;
-  max-height: 100vh;
+/* Image viewer (image-viewer.ts) */
+.image-viewer {
   width: 100vw;
   height: 100dvh;
+  max-width: none;
+  max-height: none;
   margin: 0;
-  padding: 1rem;
+  padding: 0;
   border: 0;
-  background: transparent;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: zoom-out;
+  background: rgba(3, 7, 12, 0.94); /* the dialog covers the viewport: the page must not show through */
+  color: #eff7fc;
+  overflow: hidden;
 }
-.image-zoom[open] { display: flex; }
-.image-zoom::backdrop { background: var(--backdrop-modal); backdrop-filter: blur(3px); }
-.image-zoom img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+.image-viewer[open] { display: flex; flex-direction: column; }
+.image-viewer::backdrop { background: rgba(3, 7, 12, 0.6); }
+.iv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: max(0.6rem, env(safe-area-inset-top)) 0.75rem 0.6rem;
+  background: rgba(7, 13, 20, 0.85);
+  color: #eff7fc;
+}
+.iv-scale { font-family: var(--font-mono); font-size: var(--text-meta); min-width: 3.5rem; }
+.iv-actions { display: flex; gap: 0.4rem; }
+.iv-btn {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  border: 1px solid rgba(239, 247, 252, 0.35);
+  background: rgba(13, 27, 38, 0.9);
+  color: #eff7fc;
+  font-size: 1rem;
+}
+.iv-btn.iv-wide { font-size: 0.875rem; }
+.iv-btn:hover { border-color: #48d9f5; color: #48d9f5; }
+.iv-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem;
+}
+.iv-stage img {
+  margin: auto; /* centred when smaller than the stage, scrollable (not clipped) when larger */
+  max-width: none;
+  flex: none;
   border-radius: 4px;
   background: #ffffff;
+  user-select: none;
+  -webkit-user-drag: none;
 }
+.iv-stage.is-pannable { cursor: grab; }
+.iv-stage.is-dragging { cursor: grabbing; }
 pre.astro-code code {
   font-family: inherit;
   background: none;
@@ -413,4 +457,17 @@ html[data-theme='dark'] .article-prose .gist .pl-e { color: var(--syn-fn) !impor
 html[data-theme='dark'] .article-prose .gist .pl-v,
 html[data-theme='dark'] .article-prose .gist .pl-smw { color: var(--text-primary) !important; }
 
+
+/* Print / PDF: everything readable, nothing interactive */
+@media print {
+  .code-block.is-collapsed pre.astro-code { max-height: none; overflow: visible; }
+  .code-expand,
+  .code-tools,
+  .code-fold-note,
+  .table-hint,
+  .code-block.is-collapsed::after { display: none !important; }
+  pre.astro-code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 9.5pt; }
+  .code-block, .article-prose img, .article-prose table, .article-prose blockquote { break-inside: avoid; }
+  .article-prose h1, .article-prose h2, .article-prose h3, .article-prose h4 { break-after: avoid; }
+}
 }

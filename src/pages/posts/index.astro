@@ -52,7 +52,8 @@ const filterLabels = {
         </div>
       </div>
 
-      <div class="mt-3 chip-row js-only" role="group" aria-label="주 모듈 필터">
+      <div class="chip-scroll mt-3 js-only" data-chip-scroll>
+      <div class="chip-row" role="group" aria-label="주 모듈 필터">
         <button type="button" class="filter-chip" data-filter-module="" aria-pressed="true">전체 <span class="filter-chip-count">{posts.length}</span></button>
         {
           stats.populated.map((m) => (
@@ -65,8 +66,11 @@ const filterLabels = {
           ))
         }
       </div>
+      <button type="button" class="chip-more" tabindex="-1" aria-hidden="true" data-chip-more>→</button>
+      </div>
 
-      <div class="mt-2 chip-row js-only" role="group" aria-label="세부 모듈 필터" id="log-sub-group" hidden>
+      <div class="chip-scroll mt-2 js-only" data-chip-scroll id="log-sub-group" hidden>
+      <div class="chip-row" role="group" aria-label="세부 모듈 필터">
         {
           stats.populated.flatMap((m) =>
             m.populated.map((s) => (
@@ -78,6 +82,8 @@ const filterLabels = {
             )),
           )
         }
+      </div>
+      <button type="button" class="chip-more" tabindex="-1" aria-hidden="true" data-chip-more>→</button>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center gap-2 js-only">
@@ -188,7 +194,14 @@ const filterLabels = {
   }
   [data-log-item][hidden],
   .sub-chip[hidden],
-  #log-extra-chips[hidden] {
+  #log-extra-chips[hidden],
+  #log-sub-group[hidden] {
+    display: none;
+  }
+  .chip-scroll {
+    position: relative;
+  }
+  .chip-more {
     display: none;
   }
   .chip-row {
@@ -225,13 +238,50 @@ const filterLabels = {
     .logs-lead {
       display: none;
     }
-    /* One swipeable row of modules instead of several wrapped lines before the first post. */
+    /* One swipeable row of modules instead of several wrapped lines before the first post.
+       A fade and an arrow on the right say there is more (archive.ts sets data-more). */
     .chip-row {
+      position: relative;
       flex-wrap: nowrap;
       overflow-x: auto;
       margin-inline: -1.25rem;
       padding: 0.15rem 1.25rem;
       scrollbar-width: none;
+      scroll-padding-inline: 1.25rem;
+    }
+    .chip-scroll::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: -1.25rem;
+      width: 4.5rem;
+      background: linear-gradient(90deg, transparent, var(--bg-panel) 70%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .chip-scroll[data-more]::after {
+      opacity: 1;
+    }
+    .chip-scroll[data-more] .chip-more {
+      display: inline-flex;
+    }
+    .chip-more {
+      position: absolute;
+      z-index: 1;
+      right: -0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2rem;
+      height: 2rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      border: 1px solid var(--control-border);
+      background: var(--bg-panel);
+      color: var(--accent-primary);
+      font-size: 0.9rem;
     }
     .chip-row::-webkit-scrollbar {
       display: none;

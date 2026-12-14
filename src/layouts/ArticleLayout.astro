@@ -49,17 +49,63 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
   type="article"
   article={{ published: post.data.date, modified: modified && !Number.isNaN(modified.getTime()) ? modified : undefined, tags: post.data.tags, section: cls.module.name }}
 >
+  <!-- Reading settings (font size, line height) before first paint: same key/variables as reader-settings.ts. -->
+  <script is:inline slot="head">
+    (function () {
+      try {
+        var p = JSON.parse(localStorage.getItem('arc_reader_prefs') || 'null');
+        if (!p) return;
+        var s = document.documentElement.style;
+        if (p.size >= 16 && p.size <= 22 && p.size !== 18) s.setProperty('--prose-size', p.size / 16 + 'rem');
+        if (p.leading === 'wide') s.setProperty('--prose-leading', '2');
+      } catch (e) {}
+    })();
+  </script>
+
   <div slot="before-main" class="reading-bar" role="progressbar" aria-label="문서 읽기 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="reading-bar-fill" data-progress-bar></div>
   </div>
 
   <div class="reveal">
-    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3 no-print">
       <a href="/posts/" class="btn-outline px-3.5 py-1.5 rounded text-sm min-h-11" data-back-link>&lt;- 목록으로 돌아가기</a>
-      <span class="font-mono-code text-micro t-muted">{code} · {mod.label}</span>
+      <div class="flex items-center gap-3 ml-auto">
+        <span class="article-code font-mono-code text-micro t-muted">{code} · {mod.label}</span>
+        <div class="reader-settings-wrap js-only">
+          <button type="button" id="reader-settings-btn" class="btn-outline px-3 py-1.5 rounded text-sm min-h-11" aria-expanded="false" aria-controls="reader-settings">
+            <span aria-hidden="true" class="font-semibold">가<small>가</small></span> 읽기 설정
+          </button>
+          <div id="reader-settings" class="reader-settings" role="group" aria-label="읽기 설정" hidden>
+            <div class="rs-row">
+              <span class="rs-label" id="rs-size-label">글자 크기</span>
+              <div class="rs-controls" aria-labelledby="rs-size-label">
+                <button type="button" class="rs-btn" data-rs="smaller" aria-label="글자 작게">A−</button>
+                <output class="rs-value" data-rs-size aria-live="polite">18px</output>
+                <button type="button" class="rs-btn" data-rs="larger" aria-label="글자 크게">A+</button>
+              </div>
+            </div>
+            <div class="rs-row">
+              <span class="rs-label" id="rs-leading-label">줄 간격</span>
+              <div class="rs-controls" role="group" aria-labelledby="rs-leading-label">
+                <button type="button" class="rs-btn" data-rs="leading-normal" aria-pressed="true">보통</button>
+                <button type="button" class="rs-btn" data-rs="leading-wide" aria-pressed="false">넓게</button>
+              </div>
+            </div>
+            <div class="rs-row">
+              <span class="rs-label" id="rs-wrap-label">코드 줄바꿈</span>
+              <button type="button" class="rs-switch" role="switch" data-rs="wrap" aria-checked="false" aria-labelledby="rs-wrap-label"><span></span></button>
+            </div>
+            <div class="rs-row">
+              <span class="rs-label" id="rs-collapse-label">긴 코드 접기</span>
+              <button type="button" class="rs-switch" role="switch" data-rs="collapse" aria-checked="true" aria-labelledby="rs-collapse-label"><span></span></button>
+            </div>
+            <button type="button" class="rs-reset" data-rs="reset">기본값 복원</button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="toc-mobile-wrap"><Toc headings={headings} variant="mobile" /></div>
+    <div class="toc-mobile-wrap no-print"><Toc headings={headings} variant="mobile" /></div>
 
     <div class="grid-reader">
       <div class="min-w-0">
@@ -156,7 +202,48 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
           </div>
         </article>
 
-        <nav class="mt-6 grid-2" aria-label="이전 · 다음 글" data-pagefind-ignore>
+
+        {
+          seriesInfo && (
+            <nav class="series-next mt-6 no-print" aria-label="연재 다음 편" data-pagefind-ignore>
+              {seriesNext ? (
+                <a href={seriesNext.data.legacyPath} class="series-next-link" rel="next">
+                  <span class="series-next-kicker">
+                    연재 다음 편 · {String(seriesIdx + 2).padStart(2, '0')} / {String(seriesInfo.posts.length).padStart(2, '0')}
+                  </span>
+                  <span class="series-next-title">{displayTitle(seriesNext)}</span>
+                  <span class="series-next-sub">{seriesInfo.series.ko} -&gt;</span>
+                </a>
+              ) : (
+                <div class="series-next-link is-last">
+                  <span class="series-next-kicker">연재 마지막 글</span>
+                  <span class="series-next-title">{seriesInfo.series.ko} 연재를 모두 읽었습니다.</span>
+                  <a href={`/posts/?series=${seriesInfo.series.id}`} class="link-cyan text-sm">전체 연재 목록 ({seriesInfo.posts.length}) -&gt;</a>
+                </div>
+              )}
+            </nav>
+          )
+        }
+
+        {
+          related.length > 0 && (
+            <section class="mt-8 no-print" aria-labelledby="related-title" data-pagefind-ignore>
+              <h2 id="related-title" class="text-base font-semibold t-heading mb-3">관련 글</h2>
+              <ul class="grid-3">
+                {related.map((r) => (
+                  <li>
+                    <a href={r.data.legacyPath} class="clean-card clean-card-interactive p-4 block h-full">
+                      <span class="font-mono-code text-micro t-muted">{formatDate(r.data.date)}</span>
+                      <span class="block mt-1 text-desc font-semibold t-heading leading-snug">{displayTitle(r)}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        <nav class="mt-8 grid-2 no-print" aria-label="이전 · 다음 글" data-pagefind-ignore>
           {
             older ? (
               <a href={older.data.legacyPath} class="clean-card clean-card-interactive p-4 block">
@@ -177,28 +264,10 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
           }
         </nav>
 
-        {
-          related.length > 0 && (
-            <section class="mt-8" aria-labelledby="related-title" data-pagefind-ignore>
-              <h2 id="related-title" class="text-base font-semibold t-heading mb-3">관련 글</h2>
-              <ul class="grid-3">
-                {related.map((r) => (
-                  <li>
-                    <a href={r.data.legacyPath} class="clean-card clean-card-interactive p-4 block h-full">
-                      <span class="font-mono-code text-micro t-muted">{formatDate(r.data.date)}</span>
-                      <span class="block mt-1 text-desc font-semibold t-heading leading-snug">{displayTitle(r)}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
-
-        <div data-pagefind-ignore><Comments /></div>
+        <div class="no-print" data-pagefind-ignore><Comments /></div>
       </div>
 
-      <aside class="reader-aside space-y-4" aria-label="읽기 보조" data-pagefind-ignore>
+      <aside class="reader-aside space-y-4 no-print" aria-label="읽기 보조" data-pagefind-ignore>
         <div class="clean-card p-5">
           <div class="text-sm font-semibold t-heading mb-3">읽기 진행률</div>
           <div class="flex items-center gap-4">
@@ -218,11 +287,11 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
   {
     hasToc && (
       <>
-        <button type="button" id="toc-fab" class="toc-fab js-only" aria-haspopup="dialog" aria-controls="toc-sheet" aria-expanded="false">
+        <button type="button" id="toc-fab" class="toc-fab js-only no-print" data-state="hidden" aria-label="목차 열기" aria-haspopup="dialog" aria-controls="toc-sheet" aria-expanded="false">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M4 6h16M4 12h10M4 18h13" />
           </svg>
-          <span>목차</span>
+          <span class="toc-fab-text">목차</span>
           <span class="toc-fab-pct" data-progress-label aria-hidden="true">0%</span>
         </button>
         <dialog id="toc-sheet" class="toc-sheet" aria-labelledby="toc-title-sheet">
@@ -297,6 +366,134 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
     .article-panel {
       padding: 1.2rem;
     }
+    .article-code {
+      display: none;
+    }
+  }
+
+  /* Reading settings popover */
+  .reader-settings-wrap {
+    position: relative;
+  }
+  .reader-settings {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.4rem);
+    z-index: 35;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 0.9rem 1rem 1rem;
+    border: 1px solid var(--circuit-line);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    display: grid;
+    gap: 0.65rem;
+  }
+  .rs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .rs-label {
+    font-size: 0.875rem;
+    color: var(--text-heading);
+  }
+  .rs-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .rs-btn,
+  .rs-reset {
+    min-height: 2.25rem;
+    min-width: 2.5rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    border: 1px solid var(--control-border);
+    background: var(--bg-inset);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+  }
+  .rs-btn:hover:not(:disabled),
+  .rs-reset:hover,
+  .rs-btn[aria-pressed='true'] {
+    border-color: var(--accent-primary);
+    color: var(--accent-primary);
+  }
+  .rs-btn[aria-pressed='true'] {
+    background: var(--accent-primary-soft);
+  }
+  .rs-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .rs-value {
+    min-width: 3rem;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-meta);
+    color: var(--text-heading);
+  }
+  .rs-switch {
+    position: relative;
+    width: 2.75rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--control-border);
+    background: var(--bg-inset);
+  }
+  .rs-switch span {
+    position: absolute;
+    top: 50%;
+    left: 0.2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transform: translateY(-50%);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+  .rs-switch[aria-checked='true'] {
+    border-color: var(--accent-primary);
+    background: var(--accent-primary-soft);
+  }
+  .rs-switch[aria-checked='true'] span {
+    background: var(--accent-primary);
+    transform: translate(1.2rem, -50%);
+  }
+  .rs-reset {
+    margin-top: 0.2rem;
+    width: 100%;
+  }
+
+  /* Next part of a series, right after the article body */
+  .series-next-link {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--circuit-line);
+    border-left: 3px solid var(--accent-primary);
+    border-radius: 0 8px 8px 0;
+    background: var(--bg-panel);
+    transition: border-color 0.2s ease;
+  }
+  a.series-next-link:hover {
+    border-color: var(--accent-primary);
+  }
+  .series-next-kicker {
+    font-size: var(--text-meta);
+    color: var(--text-muted);
+  }
+  .series-next-title {
+    font-size: 1.125rem;
+    font-weight: 650;
+    color: var(--text-heading);
+    line-height: 1.45;
+  }
+  .series-next-sub {
+    font-size: 0.875rem;
+    color: var(--accent-primary);
   }
 
   /* Floating table of contents (small screens only) */
@@ -317,6 +514,24 @@ const hasToc = headings.some((h) => h.depth <= 3 && h.slug);
     background: var(--bg-panel);
     border: 1px solid var(--control-border);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    transition: opacity 0.2s ease, transform 0.2s ease, padding 0.2s ease, visibility 0s;
+  }
+  /* Shown only inside the article body (article.ts): hidden before it and from the comments on. */
+  .toc-fab[data-state='hidden'] {
+    opacity: 0;
+    transform: translateY(1rem);
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  /* Scrolling down: icon only, out of the way of code, tables and images. */
+  .toc-fab[data-state='compact'] {
+    padding-inline: 0.75rem;
+    opacity: 0.85;
+  }
+  .toc-fab[data-state='compact'] .toc-fab-text,
+  .toc-fab[data-state='compact'] .toc-fab-pct {
+    display: none;
   }
   .toc-fab:hover {
     border-color: var(--accent-primary);

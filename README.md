@@ -15,7 +15,8 @@ audit, URL-compatibility rules, deployment and rollback procedure.
 | `npm run build` | Static build to `dist/` and Pagefind search index (`dist/pagefind/`) |
 | `npm run preview` | Serve the production build locally |
 | `npm run check` | `astro check` (TypeScript + template diagnostics) |
-| `npm run verify` | Runs `verify:site`, `verify:migration` and `test:experiments` (used by CI after the build) |
+| `npm run verify` | Runs `verify:site`, `verify:migration`, `test:experiments` and `test:markdown` (used by CI after the build) |
+| `npm run test:markdown` | Rendering tests for the post Markdown plugins (callouts) on fixtures |
 | `npm run verify:site` | Current content + built site: taxonomy, historical URLs, pages, comments mapping, feed/sitemap, links, module statistics |
 | `npm run verify:migration` | Frozen Jekyll → Astro baseline (Git commits in `migration/baseline.json`); never blocks later edits |
 | `npm run migrate -- --check` | Re-run the migration in memory and compare with the baseline migration commit |
@@ -69,8 +70,10 @@ tags:
   > [!WARNING] 운영 서버에서는 실행하지 마세요
   > 실습 환경에서만 사용합니다.
   ```
-- In the reader, code blocks longer than 30 lines start collapsed (expand button), overflowing code gets a
-  line-wrap toggle, wide tables show a scroll hint, and images open full size on click.
+- In the reader, code blocks longer than 30 lines start collapsed (expand button; browser find and
+  printing reveal them), overflowing code gets a line-wrap toggle, wide tables show a scroll hint, and
+  images open in a viewer (fit / original size / zoom). Readers can set font size, line height, code
+  wrapping and long-code collapsing under "읽기 설정" (saved in the browser).
 
 ## Project structure
 

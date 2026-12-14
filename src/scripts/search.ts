@@ -7,9 +7,12 @@
  *   Korean input is never committed or navigated away from mid-syllable.
  * - Results always belong to the current query: typing clears the previous
  *   selection at once, and Enter pressed while a search is still running is
- *   queued and acted on only when the latest results arrive.
+ *   bound to that search (its sequence number). It is acted on only when that
+ *   same search settles; editing or clearing the query cancels it.
  * - If Pagefind (full text) cannot be loaded or fails, posts are still found by
  *   title, tags and classification from the static index, with a retry button.
+ *   A failed static index is not cached as empty: it is requested again on the
+ *   next search or retry, and concurrent requests share one promise.
  */
 interface StaticItem {
   type: string;
@@ -57,9 +60,11 @@ export function initSearchPalette() {
   const retry = document.getElementById('search-retry') as HTMLButtonElement | null;
 
   let staticItems: StaticItem[] | null = null;
+  let staticLoading: Promise<StaticItem[] | null> | null = null;
   let pagefind: Pagefind | null = null;
+  let pagefindLoading: Promise<Pagefind | null> | null = null;
   let pagefindFailed = false;
-  let pagefindAttempt = 0;
+  let attempt = 0;
   let items: ResultItem[] = [];
   let selected = -1;
   let composing = false;
@@ -67,35 +72,49 @@ export function initSearchPalette() {
   let seq = 0;
   /** True while results for the current input are still being computed. */
   let busy = false;
-  /** Enter was pressed while busy: open the best result once the search settles. */
-  let enterQueued = false;
+  /** Enter was pressed while search #n was running: open its best result once that search settles. */
+  let queuedEnterSeq: number | null = null;
   /** The user moved the selection with the arrow keys or the pointer for the current results. */
   let userSelected = false;
 
-  async function loadStatic() {
-    if (staticItems) return staticItems;
-    try {
-      const res = await fetch('/search-index.json');
-      staticItems = res.ok ? ((await res.json()) as StaticItem[]) : [];
-    } catch {
-      staticItems = [];
-    }
-    return staticItems;
+  /** Quick-link/post index. Resolves to null on failure (never cached, so it is retried). */
+  function loadStatic(): Promise<StaticItem[] | null> {
+    if (staticItems) return Promise.resolve(staticItems);
+    staticLoading ??= (async () => {
+      try {
+        const res = await fetch('/search-index.json', attempt ? { cache: 'reload' } : undefined);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as unknown;
+        if (!Array.isArray(data)) throw new Error('invalid index');
+        staticItems = data as StaticItem[];
+        return staticItems;
+      } catch {
+        return null;
+      } finally {
+        staticLoading = null;
+      }
+    })();
+    return staticLoading;
   }
 
-  async function loadPagefind() {
-    if (pagefind || pagefindFailed) return pagefind;
-    try {
-      // A retry gets a fresh URL: browsers may cache a failed module import.
-      const path = pagefindAttempt ? `/pagefind/pagefind.js?retry=${pagefindAttempt}` : '/pagefind/pagefind.js';
-      const mod = (await import(/* @vite-ignore */ path)) as Pagefind;
-      await mod.options({ excerptLength: 22 });
-      await mod.init();
-      pagefind = mod;
-    } catch {
-      pagefindFailed = true;
-    }
-    return pagefind;
+  function loadPagefind(): Promise<Pagefind | null> {
+    if (pagefind || pagefindFailed) return Promise.resolve(pagefind);
+    pagefindLoading ??= (async () => {
+      try {
+        // A retry gets a fresh URL: browsers may cache a failed module import.
+        const path = attempt ? `/pagefind/pagefind.js?retry=${attempt}` : '/pagefind/pagefind.js';
+        const mod = (await import(/* @vite-ignore */ path)) as Pagefind;
+        await mod.options({ excerptLength: 22 });
+        await mod.init();
+        pagefind = mod;
+      } catch {
+        pagefindFailed = true;
+      } finally {
+        pagefindLoading = null;
+      }
+      return pagefind;
+    })();
+    return pagefindLoading;
   }
 
   function open(query = '') {
@@ -117,7 +136,7 @@ export function initSearchPalette() {
     document.documentElement.style.overflow = '';
     seq++;
     busy = false;
-    enterQueued = false;
+    queuedEnterSeq = null;
     if (opener && document.contains(opener)) opener.focus();
     opener = null;
   });
@@ -148,9 +167,12 @@ export function initSearchPalette() {
   });
   input.addEventListener('input', () => void update());
   retry?.addEventListener('click', () => {
-    pagefind = null;
-    pagefindFailed = false;
-    pagefindAttempt++;
+    // Retry whatever failed: the full-text index and/or the static index (never cached on failure).
+    if (pagefindFailed) {
+      pagefind = null;
+      pagefindFailed = false;
+    }
+    attempt++;
     input!.focus();
     void update();
   });
@@ -167,7 +189,7 @@ export function initSearchPalette() {
       // An explicit choice among the visible results is honoured right away; otherwise
       // wait for the search of what was typed instead of opening a stale result.
       if (busy && !(userSelected && items[selected])) {
-        enterQueued = true;
+        queuedEnterSeq = seq;
         setStatus('검색 중입니다… 결과가 준비되면 첫 번째 항목을 엽니다.');
         return;
       }
@@ -254,16 +276,19 @@ export function initSearchPalette() {
   async function update() {
     const mine = ++seq;
     const q = input!.value.trim();
-    // The previous results no longer describe the input: drop the selection immediately.
+    // The previous results no longer describe the input: drop the selection and any
+    // Enter queued for an earlier query immediately.
     busy = true;
     userSelected = false;
+    queuedEnterSeq = null;
     select(-1);
     const all = await loadStatic();
     if (mine !== seq) return;
+    const staticFailed = all === null;
 
-    const quick = matchStatic(all, q).map(toResult);
+    const quick = staticFailed ? [] : matchStatic(all, q).map(toResult);
     if (!q) {
-      settle(quick, [], q, '');
+      settle(mine, quick, [], q, staticFailed ? '검색 목록을 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.' : '', staticFailed);
       return;
     }
     // Quick links are ready at once; full-text results follow.
@@ -272,22 +297,25 @@ export function initSearchPalette() {
 
     const result = await fullText(q, mine);
     if (result === null) return; // superseded
-    if (result === 'failed') {
-      settle(quick, matchPosts(all, q), q, '본문 검색을 일시적으로 사용할 수 없어 제목과 태그에서 검색했습니다.', true);
+    if (result !== 'failed') {
+      settle(mine, quick, result, q, staticFailed ? '페이지·분류 바로가기를 불러오지 못해 본문 검색 결과만 표시합니다.' : '', staticFailed);
+    } else if (!staticFailed) {
+      settle(mine, quick, matchPosts(all, q), q, '본문 검색을 일시적으로 사용할 수 없어 제목과 태그에서 검색했습니다.', true, true);
     } else {
-      settle(quick, result, q, '');
+      settle(mine, [], [], q, '검색을 일시적으로 사용할 수 없습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.', true);
     }
   }
 
-  /** Final results for the current query; runs a queued Enter. */
-  function settle(quick: ResultItem[], articles: ResultItem[], q: string, note: string, canRetry = false) {
-    render(quick, articles, q, canRetry);
+  /** Final results of search #mine; runs an Enter queued for this same search. */
+  function settle(mine: number, quick: ResultItem[], articles: ResultItem[], q: string, note: string, canRetry = false, fallback = false) {
+    if (mine !== seq) return;
+    render(quick, articles, q, fallback);
     busy = false;
     if (note) setStatus(note, canRetry);
     else if (q && !items.length) setStatus(`"${q}"에 대한 검색 결과가 없습니다.`);
     else setStatus('');
-    if (enterQueued) {
-      enterQueued = false;
+    if (queuedEnterSeq === mine) {
+      queuedEnterSeq = null;
       go();
     }
   }

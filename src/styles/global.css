@@ -322,3 +322,64 @@ a.chip:hover {
 ::-webkit-scrollbar-thumb { background: var(--circuit-line); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent-primary); }
 }
+
+/* =========================================================================
+   Print / PDF (unlayered so it overrides the theme tokens): white paper, dark text,
+   no HUD decoration, navigation, reading aids or comments. Code/table rules: typography.css.
+   ========================================================================= */
+@media print {
+  html,
+  html[data-theme='dark'],
+  html[data-theme='light'] {
+    color-scheme: light;
+    --bg-outer: #ffffff;
+    --bg-canvas: #ffffff;
+    --bg-panel: #ffffff;
+    --bg-panel-grad: #ffffff;
+    --bg-reader: #ffffff;
+    --bg-inset: #f3f5f7;
+    --bg-code: #f5f7f9;
+    --bg-code-header: #eceff2;
+    --circuit-line: #c9d3da;
+    --circuit-line-soft: #dde4e9;
+    --accent-primary: #075a75;
+    --accent-primary-soft: rgba(7, 90, 117, 0.08);
+    --accent-secondary-text: #1d4ed8;
+    --accent-mint: #076c54;
+    --accent-amber: #935407;
+    --accent-amber-soft: rgba(147, 84, 7, 0.1);
+    --text-heading: #000000;
+    --text-primary: #111111;
+    --text-muted: #444444;
+    --syn-kw: #075a75;
+    --syn-str: #076c54;
+    --syn-com: #555555;
+    --syn-num: #935407;
+    --syn-fn: #1d4ed8;
+    --frame-glow: none;
+    --hover-drop: none;
+  }
+  body,
+  .site-canvas {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  .site-header,
+  #main-content + footer,
+  .bg-circuit-decor,
+  .reading-bar,
+  .skip-link,
+  .search-dialog,
+  .toast,
+  .no-print {
+    display: none !important;
+  }
+  *,
+  *::before,
+  *::after { transition: none !important; }
+  .page-pad { padding: 0; }
+  .grid-reader { display: block; }
+  .reader-panel { border: 0; padding: 0; max-width: none; }
+  .reveal { opacity: 1 !important; transform: none !important; animation: none !important; }
+  a { color: inherit; }
+}
