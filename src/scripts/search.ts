@@ -336,6 +336,7 @@ export function initSearchPalette() {
     const li = document.createElement('li');
     li.className = 'search-option';
     li.id = `search-opt-${index}`;
+    li.dataset.resultType = item.type;
     li.setAttribute('role', 'option');
     li.setAttribute('aria-selected', 'false');
     const a = document.createElement('a');
