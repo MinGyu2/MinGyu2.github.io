@@ -46,8 +46,8 @@ export function initImageViewer(content: HTMLElement) {
     const sw = stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const sh = stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     const contain = Math.min(sw / w, sh / h);
-    // Never smaller than in the article, never wider than the screen.
-    return Math.min(sw / w, Math.max(contain, inlineScale));
+    // Never smaller than in the article, never wider than the screen, and never above MAX_SCALE.
+    return Math.min(MAX_SCALE, sw / w, Math.max(contain, inlineScale));
   };
   const minScale = () => Math.min(fitScale(), 1);
 
@@ -81,14 +81,19 @@ export function initImageViewer(content: HTMLElement) {
   }
 
   dialog.addEventListener('click', (e) => {
+    const onBackdrop = startedOnBackdrop;
+    const wasDragged = dragged;
+    startedOnBackdrop = false;
+    dragged = false;
     const action = (e.target as HTMLElement).closest<HTMLElement>('[data-iv]')?.dataset.iv;
     if (action === 'close') dialog.close();
     else if (action === 'in') apply(scale * STEP);
     else if (action === 'out') apply(scale / STEP);
     else if (action === 'toggle') toggle();
-    else if (e.target === stage && !dragged) dialog.close();
+    else if (e.target === stage && onBackdrop && !wasDragged) dialog.close();
   });
   dialog.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     if (e.key === '+' || e.key === '=') apply(scale * STEP);
     else if (e.key === '-') apply(scale / STEP);
     else if (e.key === '0') fit();
@@ -115,8 +120,10 @@ export function initImageViewer(content: HTMLElement) {
   // Mouse drag to pan (touch uses native scrolling).
   let drag: { x: number; y: number; left: number; top: number } | null = null;
   let dragged = false;
+  let startedOnBackdrop = false;
   stage.addEventListener('pointerdown', (e) => {
     dragged = false;
+    startedOnBackdrop = e.target === stage && e.button === 0 && e.isPrimary;
     if (e.pointerType !== 'mouse' || e.button !== 0 || !stage.classList.contains('is-pannable')) return;
     drag = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop };
     stage.setPointerCapture(e.pointerId);
@@ -135,12 +142,19 @@ export function initImageViewer(content: HTMLElement) {
     stage.classList.remove('is-dragging');
   };
   stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointercancel', () => {
+    endDrag();
+    startedOnBackdrop = false;
+    dragged = false;
+  });
 
   window.addEventListener('resize', () => {
     if (dialog.open && fitted) fit();
   });
   dialog.addEventListener('close', () => {
+    endDrag();
+    startedOnBackdrop = false;
+    dragged = false;
     big.removeAttribute('src');
     document.documentElement.style.overflow = '';
   });

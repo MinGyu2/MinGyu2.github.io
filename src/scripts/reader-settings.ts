@@ -48,7 +48,13 @@ function applyTypography(p: ReaderPrefs) {
   else root.removeProperty('--prose-leading');
 }
 
-export function initReaderSettings(prefs: ReaderPrefs, hooks: { onWrap(on: boolean): void; onCollapse(on: boolean): void }) {
+export interface ReaderSettingsHooks {
+  onWrap(on: boolean): void;
+  onCollapse(on: boolean): void;
+  onReset?(prefs: ReaderPrefs): void;
+}
+
+export function initReaderSettings(prefs: ReaderPrefs, hooks: ReaderSettingsHooks) {
   const toggle = document.getElementById('reader-settings-btn') as HTMLButtonElement | null;
   const panel = document.getElementById('reader-settings');
   if (!toggle || !panel) return;
@@ -57,32 +63,43 @@ export function initReaderSettings(prefs: ReaderPrefs, hooks: { onWrap(on: boole
 
   function render() {
     if (sizeOut) sizeOut.textContent = `${prefs.size}px`;
-    q('smaller').disabled = prefs.size <= SIZE_MIN;
-    q('larger').disabled = prefs.size >= SIZE_MAX;
+    const smaller = q('smaller');
+    const larger = q('larger');
+    smaller.disabled = prefs.size <= SIZE_MIN;
+    larger.disabled = prefs.size >= SIZE_MAX;
+    // Keep keyboard focus inside the panel when stepping to min/max disables the active button.
+    if (document.activeElement === smaller && smaller.disabled) larger.focus();
+    else if (document.activeElement === larger && larger.disabled) smaller.focus();
     q('leading-normal').setAttribute('aria-pressed', String(prefs.leading === 'normal'));
     q('leading-wide').setAttribute('aria-pressed', String(prefs.leading === 'wide'));
     q('wrap').setAttribute('aria-checked', String(prefs.wrap));
     q('collapse').setAttribute('aria-checked', String(prefs.collapse));
   }
-  function commit(patch: Partial<ReaderPrefs>) {
+  function commit(patch: Partial<ReaderPrefs>, reset = false) {
     const before: ReaderPrefs = { ...prefs };
     Object.assign(prefs, patch);
     savePrefs(prefs);
     applyTypography(prefs);
-    if (before.wrap !== prefs.wrap) hooks.onWrap(prefs.wrap);
-    if (before.collapse !== prefs.collapse) hooks.onCollapse(prefs.collapse);
+    if (reset && hooks.onReset) {
+      hooks.onReset({ ...prefs });
+    } else {
+      if (reset || before.wrap !== prefs.wrap) hooks.onWrap(prefs.wrap);
+      if (reset || before.collapse !== prefs.collapse) hooks.onCollapse(prefs.collapse);
+    }
     render();
   }
 
   const setOpen = (open: boolean, returnFocus = false) => {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
-    if (open) q('smaller').focus();
+    if (open) panel.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     else if (returnFocus) toggle.focus();
   };
   toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-  panel.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') setOpen(false, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true' && !document.querySelector('dialog[open]')) {
+      setOpen(false, panel.contains(document.activeElement) || document.activeElement === toggle);
+    }
   });
   document.addEventListener('click', (e) => {
     if (toggle.getAttribute('aria-expanded') === 'true' && !panel.contains(e.target as Node) && !toggle.contains(e.target as Node)) setOpen(false);
@@ -96,7 +113,7 @@ export function initReaderSettings(prefs: ReaderPrefs, hooks: { onWrap(on: boole
     else if (action === 'leading-wide') commit({ leading: 'wide' });
     else if (action === 'wrap') commit({ wrap: !prefs.wrap });
     else if (action === 'collapse') commit({ collapse: !prefs.collapse });
-    else if (action === 'reset') commit({ ...DEFAULTS });
+    else if (action === 'reset') commit({ ...DEFAULTS }, true);
   });
   render();
 }

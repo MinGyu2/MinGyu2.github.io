@@ -25,20 +25,20 @@
   text-wrap: pretty;
 }
 .article-prose h1 {
-  font-size: 1.5em;
+  font-size: max(1.6875rem, 1.5em); /* 27px at 18px */
   margin: 2.6rem 0 1.05rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--circuit-line);
 }
 .article-prose h2 {
-  font-size: 1.3333em; /* 24px at 18px */
+  font-size: max(1.5rem, 1.3333em); /* 24px at 18px */
   margin: 3rem 0 1.2rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--circuit-line-soft);
 }
-.article-prose h3 { font-size: 1.1667em; /* 21px */ margin: 2rem 0 0.75rem; }
+.article-prose h3 { font-size: max(1.3125rem, 1.1667em); /* 21px at 18px */ margin: 2rem 0 0.75rem; }
 /* H4 is one step above body text, so it never reads as a bold paragraph. */
-.article-prose h4 { font-size: 1.0556em; /* 19px */ font-weight: 700; margin: 1.7rem 0 0.6rem; }
+.article-prose h4 { font-size: max(1.1875rem, 1.0556em); /* 19px at 18px */ font-weight: 700; margin: 1.7rem 0 0.6rem; }
 .article-prose h5,
 .article-prose h6 { font-size: 1em; margin: 1.5rem 0 0.5rem; color: var(--text-muted); }
 
@@ -466,7 +466,17 @@ html[data-theme='dark'] .article-prose .gist .pl-smw { color: var(--text-primary
   .code-fold-note,
   .table-hint,
   .code-block.is-collapsed::after { display: none !important; }
-  pre.astro-code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 9.5pt; }
+  .article-prose pre.astro-code,
+  .article-prose pre.astro-code code,
+  pre.astro-code,
+  pre.astro-code code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    font-size: 9.5pt;
+    overflow: visible;
+    max-height: none;
+  }
   .code-block, .article-prose img, .article-prose table, .article-prose blockquote { break-inside: avoid; }
   .article-prose h1, .article-prose h2, .article-prose h3, .article-prose h4 { break-after: avoid; }
 }

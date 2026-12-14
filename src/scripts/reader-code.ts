@@ -17,6 +17,7 @@ const COLLAPSE_LINES = 30;
 export interface CodeController {
   setWrapAll(on: boolean): void;
   setCollapseEnabled(on: boolean): void;
+  reset(prefs: { wrap: boolean; collapse: boolean }): void;
 }
 
 interface Collapsible {
@@ -147,6 +148,13 @@ export function initCodeBlocks(content: HTMLElement, prefs: { wrap: boolean; col
     setCollapseEnabled(on) {
       collapseEnabled = on;
       for (const c of collapsibles) c.setOpen(userOpen.has(c.index));
+    },
+    reset(next) {
+      const hadOpen = userOpen.size > 0 || Array.isArray((history.state as { codeOpen?: unknown } | null)?.codeOpen);
+      userOpen.clear();
+      if (hadOpen) saveOpen();
+      this.setWrapAll(next.wrap);
+      this.setCollapseEnabled(next.collapse);
     },
   };
 }

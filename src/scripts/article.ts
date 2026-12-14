@@ -155,7 +155,11 @@ export function initArticle() {
   initBackLink();
   const prefs = loadPrefs();
   const code = initCodeBlocks(content, prefs);
-  initReaderSettings(prefs, { onWrap: (on) => code.setWrapAll(on), onCollapse: (on) => code.setCollapseEnabled(on) });
+  initReaderSettings(prefs, {
+    onWrap: (on) => code.setWrapAll(on),
+    onCollapse: (on) => code.setCollapseEnabled(on),
+    onReset: (next) => code.reset(next),
+  });
   initTables(content);
   initImageViewer(content);
 }
