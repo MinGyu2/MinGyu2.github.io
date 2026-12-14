@@ -57,9 +57,10 @@ const MIME = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let delayPagefindMs = 0;
+let delayFragmentMs = 0;
 let failSearch = false;
-let delayedPagefindServed = 0;
+let fragmentRequestsStarted = 0;
+let fragmentResponsesServed = 0;
 
 let server = null;
 let userDataDir = null;
@@ -107,13 +108,14 @@ async function startServer() {
     }
     const isStaticIndex = urlPath === '/search-index.json';
     const isPagefind = urlPath.startsWith('/pagefind/');
+    const isPagefindQueryAsset = urlPath.startsWith('/pagefind/fragment/') || urlPath.startsWith('/pagefind/index/');
     if (failSearch && (isStaticIndex || isPagefind)) {
       res.writeHead(500);
       res.end('Simulated search failure');
       return;
     }
     const sendFile = () => {
-      if (isPagefind && delayPagefindMs > 0) delayedPagefindServed++;
+      if (isPagefindQueryAsset && delayFragmentMs > 0) fragmentResponsesServed++;
       const file = resolveDistFile(urlPath);
       if (!file) {
         res.writeHead(403);
@@ -142,8 +144,9 @@ async function startServer() {
       });
       stream.pipe(res);
     };
-    if (delayPagefindMs > 0 && isPagefind) {
-      setTimeout(sendFile, delayPagefindMs);
+    if (delayFragmentMs > 0 && isPagefindQueryAsset) {
+      fragmentRequestsStarted++;
+      setTimeout(sendFile, delayFragmentMs);
     } else {
       sendFile();
     }
@@ -349,18 +352,43 @@ async function testSearchCancellation(base) {
     JSON.stringify(syncCancel),
   );
 
-  // 1b. Cancel while Pagefind full-text search ("본문 검색 중") is actively running
+  // 1b. Pre-initialize Pagefind completely, then cancel while an actual Pagefind fragment query is in flight
   await navigate(`${base}/posts/`);
-  delayPagefindMs = 450;
-  delayedPagefindServed = 0;
+  await evalJs(`document.querySelector('[data-search-open]').click()`);
+  await evalJs(`(() => {
+    const input = document.getElementById('search-input');
+    input.value = 'Incus';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await waitUntil(
+    'Pagefind initialization via pre-warm search',
+    `document.getElementById('search-status').textContent === '' &&
+     !!document.querySelector('#search-results [data-result-type="LOG"]') &&
+     document.getElementById('search-results').textContent.includes('게시글 본문')`,
+  );
+  await evalJs(`(() => {
+    const input = document.getElementById('search-input');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await waitUntil('cleared pre-warm query', `document.getElementById('search-status').textContent === ''`);
+
+  delayFragmentMs = 450;
+  fragmentRequestsStarted = 0;
+  fragmentResponsesServed = 0;
   try {
-    await evalJs(`document.querySelector('[data-search-open]').click()`);
     await evalJs(`(() => {
       const input = document.getElementById('search-input');
-      input.value = 'Incus';
+      input.value = 'docker';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    await waitUntil('full-text search started', `document.getElementById('search-status').textContent.includes('본문 검색 중')`);
+    await waitUntil('full-text query started', `document.getElementById('search-status').textContent.includes('본문 검색 중')`);
+    const waitStarted = async () => {
+      const start = Date.now();
+      while (fragmentRequestsStarted < 1 && Date.now() - start < 4000) await sleep(20);
+      if (fragmentRequestsStarted < 1) throw new Error('Expected Pagefind fragment/index request to start for "docker"');
+    };
+    await waitStarted();
     await evalJs(`document.getElementById('search-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
     await waitUntil('queued Enter status', `document.getElementById('search-status').textContent.includes('검색 중입니다')`);
     await evalJs(`(() => {
@@ -368,14 +396,17 @@ async function testSearchCancellation(base) {
       input.value = '';
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
-    const start = Date.now();
-    while (delayedPagefindServed < 1 && Date.now() - start < 4000) await sleep(30);
+    const waitServed = async () => {
+      const start = Date.now();
+      while (fragmentResponsesServed < fragmentRequestsStarted && Date.now() - start < 4000) await sleep(30);
+    };
+    await waitServed();
     await waitUntil(
-      'full-text cancel settled after Pagefind response',
+      'full-text cancel settled after Pagefind fragment responses',
       `document.getElementById('search-status')?.textContent === '' && document.querySelectorAll('#search-results [role="option"]').length > 0`,
     );
   } finally {
-    delayPagefindMs = 0;
+    delayFragmentMs = 0;
   }
   const asyncCancel = await evalJs(`({
     path: location.pathname,
@@ -384,10 +415,29 @@ async function testSearchCancellation(base) {
     focused: document.activeElement === document.getElementById('search-input'),
   })`);
   check(
-    delayedPagefindServed >= 1 && asyncCancel.path === '/posts/' && asyncCancel.open && asyncCancel.value === '' && asyncCancel.focused,
-    'Search: Enter queued during active full-text search is cancelled on clear',
-    JSON.stringify({ delayedPagefindServed, ...asyncCancel }),
+    fragmentRequestsStarted >= 1 &&
+      fragmentResponsesServed >= fragmentRequestsStarted &&
+      asyncCancel.path === '/posts/' &&
+      asyncCancel.open &&
+      asyncCancel.value === '' &&
+      asyncCancel.focused,
+    'Search: Enter queued during active Pagefind fragment query is cancelled on clear',
+    JSON.stringify({ fragmentRequestsStarted, fragmentResponsesServed, ...asyncCancel }),
   );
+}
+
+async function testSearchEnterNavigation(base) {
+  await navigate(`${base}/posts/`);
+  await evalJs(`document.querySelector('[data-search-open]').click()`);
+  await evalJs(`(() => {
+    const input = document.getElementById('search-input');
+    input.value = 'cookie';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  })()`);
+  const expected = `${base}/posts/?tag=cookie`;
+  await waitUntil('queued Enter navigation to /posts/?tag=cookie', `location.href === ${JSON.stringify(expected)} && document.readyState === 'complete'`);
+  check(true, 'Search: queued Enter navigates to top result when query is kept (/posts/?tag=cookie)');
 }
 
 async function testSearchRecovery(base) {
@@ -511,7 +561,9 @@ async function testArticleHistory(codePostUrl) {
       const btn = f.querySelector('.code-tools [aria-label="코드 줄바꿈"]');
       return btn && !btn.hidden;
     });
-    if (idx < 0) return null;
+    if (idx < 0) {
+      throw new Error('No visible code wrap toggle found in the test article');
+    }
     const fig = figures[idx];
     const pre = fig.querySelector('pre');
     const btn = fig.querySelector('.code-tools [aria-label="코드 줄바꿈"]');
@@ -796,6 +848,7 @@ try {
 
   const codePostUrl = `${base}/${encodeURIComponent('웹서버개발19비회원게시판')}/`;
   await testSearchCancellation(base);
+  await testSearchEnterNavigation(base);
   await testSearchRecovery(base);
   await testArchiveRestoration(base);
   await testArticleHistory(codePostUrl);
