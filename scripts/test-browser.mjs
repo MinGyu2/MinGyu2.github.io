@@ -347,17 +347,24 @@ async function testSearchCancellation(base) {
   })()`);
   await waitUntil(
     'immediate search cancel settle',
-    `document.getElementById('search-status')?.textContent === '' && document.querySelectorAll('#search-results [role="option"]').length > 0`,
+    `document.getElementById('search-status')?.textContent === '' &&
+     document.getElementById('search-results')?.textContent.includes('바로가기 · 최근 글') &&
+     !document.getElementById('search-results')?.textContent.includes('게시글 본문') &&
+     !document.getElementById('search-results')?.textContent.includes('페이지 · 분류')`,
   );
-  const syncCancel = await evalJs(`({
-    path: location.pathname,
-    open: document.getElementById('search-dialog').open,
-    value: document.getElementById('search-input').value,
-    focused: document.activeElement === document.getElementById('search-input'),
-  })`);
+  const syncCancel = await evalJs(`(() => {
+    const resultsText = document.getElementById('search-results')?.textContent ?? '';
+    return {
+      path: location.pathname,
+      open: document.getElementById('search-dialog').open,
+      value: document.getElementById('search-input').value,
+      focused: document.activeElement === document.getElementById('search-input'),
+      restoredDefaultResults: resultsText.includes('바로가기 · 최근 글') && !resultsText.includes('게시글 본문') && !resultsText.includes('페이지 · 분류'),
+    };
+  })()`);
   check(
-    syncCancel.path === '/posts/' && syncCancel.open && syncCancel.value === '' && syncCancel.focused,
-    'Search: immediate Enter + clear keeps dialog open and focused on /posts/',
+    syncCancel.path === '/posts/' && syncCancel.open && syncCancel.value === '' && syncCancel.focused && syncCancel.restoredDefaultResults,
+    'Search: immediate Enter + clear keeps dialog open, focused, and default results on /posts/',
     JSON.stringify(syncCancel),
   );
 
@@ -415,17 +422,24 @@ async function testSearchCancellation(base) {
     await evalJs(`new Promise((r) => requestAnimationFrame(() => setTimeout(r, 80)))`);
     await waitUntil(
       'full-text cancel settled after Pagefind fragment responses',
-      `document.getElementById('search-status')?.textContent === '' && document.querySelectorAll('#search-results [role="option"]').length > 0`,
+      `document.getElementById('search-status')?.textContent === '' &&
+       document.getElementById('search-results')?.textContent.includes('바로가기 · 최근 글') &&
+       !document.getElementById('search-results')?.textContent.includes('게시글 본문') &&
+       !document.getElementById('search-results')?.textContent.includes('페이지 · 분류')`,
     );
   } finally {
     delayFragmentMs = 0;
   }
-  const asyncCancel = await evalJs(`({
-    path: location.pathname,
-    open: document.getElementById('search-dialog').open,
-    value: document.getElementById('search-input').value,
-    focused: document.activeElement === document.getElementById('search-input'),
-  })`);
+  const asyncCancel = await evalJs(`(() => {
+    const resultsText = document.getElementById('search-results')?.textContent ?? '';
+    return {
+      path: location.pathname,
+      open: document.getElementById('search-dialog').open,
+      value: document.getElementById('search-input').value,
+      focused: document.activeElement === document.getElementById('search-input'),
+      restoredDefaultResults: resultsText.includes('바로가기 · 최근 글') && !resultsText.includes('게시글 본문') && !resultsText.includes('페이지 · 분류'),
+    };
+  })()`);
   check(
     fragmentRequestsStarted >= 1 &&
       fragmentResponsesAborted === 0 &&
@@ -433,7 +447,8 @@ async function testSearchCancellation(base) {
       asyncCancel.path === '/posts/' &&
       asyncCancel.open &&
       asyncCancel.value === '' &&
-      asyncCancel.focused,
+      asyncCancel.focused &&
+      asyncCancel.restoredDefaultResults,
     'Search: Enter queued during active Pagefind fragment query is cancelled on clear',
     JSON.stringify({ fragmentRequestsStarted, fragmentResponsesServed, fragmentResponsesAborted, ...asyncCancel }),
   );
