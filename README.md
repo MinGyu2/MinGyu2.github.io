@@ -176,6 +176,16 @@ script uses `/home/nix/share/ai-prj/geul-web` by default. Set `GEUL_WEB_DIR` to 
 checkout. Finish with `npm run build` here. The sync updates the experiment version and
 keeps its catalog metadata.
 
+### Update EXIF·HUD (사진분석)
+
+After changing 사진분석, run `npm run build` in its project directory, then
+`npm run sync:exif-hud` here (or `npm run sync:exif-hud -- --build` to build and sync in one
+step). The script copies its `dist/` into `public/experiments/exif-hud/` without source maps,
+checks that the build uses relative URLs and contains every precached file, warns when sources
+are newer than `dist/`, keeps the catalog metadata and updates its version. It uses
+`/home/nix/share/ai-prj/사진분석` by default; set `EXIF_HUD_DIR` for another checkout.
+Finish with `npm run build` here.
+
 ### GitHub Pages limits
 
 Plain WebAssembly works. Features that need cross-origin isolation (`SharedArrayBuffer`, WASM threads)

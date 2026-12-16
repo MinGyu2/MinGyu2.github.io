@@ -20,6 +20,7 @@
     "test:markdown": "node scripts/test-markdown.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "sync:geul-web": "node scripts/sync-geul-web.mjs",
+    "sync:exif-hud": "bash scripts/sync-exif-hud.sh",
     "sync:image-to-text": "bash scripts/sync-image-to-text.sh",
     "watch:image-to-text": "bash scripts/sync-image-to-text.sh --watch"
   },

@@ -1,0 +1,13 @@
+{
+  "required": {
+    "main": "assets/index-CUmlASn4.js",
+    "worker": "assets/exiftool.worker-BoVpig1-.js",
+    "css": [
+      "assets/index-CZ6nyyjF.css"
+    ]
+  },
+  "extra": [],
+  "optional": [
+    "favicon.svg"
+  ]
+}

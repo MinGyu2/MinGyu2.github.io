@@ -1,0 +1,16 @@
+{
+  "title": "EXIF·HUD 사진 분석",
+  "description": "사진을 업로드하지 않고 브라우저 안에서 EXIF·XMP·IPTC 메타데이터를 분석·편집하고 GPS 등 개인정보 태그를 삭제하는 ExifTool(WebAssembly) 기반 도구",
+  "version": "0.2.0",
+  "tags": [
+    "React",
+    "TypeScript",
+    "ExifTool",
+    "WebAssembly",
+    "Web Worker",
+    "EXIF"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "requiresCrossOriginIsolation": false
+}
