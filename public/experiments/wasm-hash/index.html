@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko" data-theme="dark" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="LAB-03 WASM Hash — WebAssembly 해시 함수 실험. SHA-2, SHA-3, BLAKE3, LSH, SM3 등 다양한 해시를 브라우저에서 로컬로 계산합니다." />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#060a11" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://mq-cdn-server.sag02094.workers.dev" crossorigin />
+    <title>WASM Hash · LAB-03 · ARC LAB</title>
+    <script>
+      // Apply a saved theme before first paint (dark by default).
+      (function () {
+        var t = 'dark';
+        try {
+          var saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') t = saved;
+        } catch (e) {}
+        var root = document.documentElement;
+        root.dataset.theme = t;
+        root.classList.toggle('dark', t === 'dark');
+        root.style.colorScheme = t;
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-B6sxMNpx.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DF6eP-4j.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>이 실험은 JavaScript와 WebAssembly가 필요합니다.</noscript>
+  </body>
+</html>

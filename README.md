@@ -186,6 +186,17 @@ are newer than `dist/`, keeps the catalog metadata and updates its version. It u
 `/home/nix/share/ai-prj/사진분석` by default; set `EXIF_HUD_DIR` for another checkout.
 Finish with `npm run build` here.
 
+### Update LAB-03 WASM Hash
+
+After changing lab-03-hash, run `npm run build` in its project directory, then
+`npm run sync:wasm-hash` here (or `npm run sync:wasm-hash -- --build` to build and sync in one
+step). The script copies its `dist/` into `public/experiments/wasm-hash/` without source maps,
+checks that the build uses relative URLs, warns when sources are newer than `dist/`, keeps the
+catalog metadata and updates its version. The folder name matches the `wasm-hash` entry in
+`src/data/experiments.ts`, so the card keeps its `LAB-03` code. It uses
+`/home/nix/share/ai-prj/lab-03-hash` by default; set `WASM_HASH_DIR` for another checkout.
+Finish with `npm run build` here.
+
 ### GitHub Pages limits
 
 Plain WebAssembly works. Features that need cross-origin isolation (`SharedArrayBuffer`, WASM threads)

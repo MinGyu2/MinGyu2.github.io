@@ -1,0 +1,16 @@
+{
+  "title": "WASM Hash",
+  "description": "파일과 텍스트를 업로드하지 않고 브라우저 안에서 SHA-2·SHA-3·SHAKE·BLAKE2·BLAKE3·LSH·SM3·MD5 등 여러 해시를 한 번에 계산하고 체크섬 파일로 검증하는 WebAssembly 해시 도구",
+  "version": "0.1.0",
+  "tags": [
+    "React",
+    "TypeScript",
+    "WebAssembly",
+    "Web Worker",
+    "Hash",
+    "Checksum"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "requiresCrossOriginIsolation": false
+}
