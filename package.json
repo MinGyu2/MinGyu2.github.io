@@ -22,6 +22,7 @@
     "sync:geul-web": "node scripts/sync-geul-web.mjs",
     "sync:exif-hud": "bash scripts/sync-exif-hud.sh",
     "sync:wasm-hash": "bash scripts/sync-wasm-hash.sh",
+    "sync:audio-to-text": "bash scripts/sync-audio-to-text.sh",
     "sync:image-to-text": "bash scripts/sync-image-to-text.sh",
     "watch:image-to-text": "bash scripts/sync-image-to-text.sh --watch"
   },

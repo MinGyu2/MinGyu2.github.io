@@ -197,6 +197,16 @@ catalog metadata and updates its version. The folder name matches the `wasm-hash
 `/home/nix/share/ai-prj/lab-03-hash` by default; set `WASM_HASH_DIR` for another checkout.
 Finish with `npm run build` here.
 
+### Update Audio to Text (음성 텍스트 변환)
+
+After changing audio2text, run `npm run sync:audio-to-text` here. The app needs an absolute Vite
+base, so its own `dist/` (base `/`) cannot be copied; the script builds it with
+`VITE_BASE=/experiments/audio-to-text/` directly into `public/experiments/audio-to-text/` and leaves
+the project's `dist/` untouched. It checks the asset URLs and the files precached by the service
+worker, and keeps the catalog metadata. AI models are not included: the browser downloads them from
+jsDelivr and Hugging Face on first use. It uses `/home/nix/share/ai-prj/audio2text` by default; set
+`AUDIO_TO_TEXT_DIR` for another checkout. Finish with `npm run build` here.
+
 ### GitHub Pages limits
 
 Plain WebAssembly works. Features that need cross-origin isolation (`SharedArrayBuffer`, WASM threads)
