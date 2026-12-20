@@ -207,6 +207,15 @@ worker, and keeps the catalog metadata. AI models are not included: the browser 
 jsDelivr and Hugging Face on first use. It uses `/home/nix/share/ai-prj/audio2text` by default; set
 `AUDIO_TO_TEXT_DIR` for another checkout. Finish with `npm run build` here.
 
+### Update QR Web (QR 코드 읽기·만들기)
+
+After changing qr-web, run `npm run build` in its project directory, then `npm run sync:qr-web`
+here (or `npm run sync:qr-web -- --build` to build and sync in one step). The script copies its
+`dist/` into `public/experiments/qr-web/` without source maps and the `_headers` file (GitHub Pages
+ignores it), checks that the build uses relative URLs, warns when sources are newer than `dist/`,
+keeps the catalog metadata and updates its version. It uses `/home/nix/share/ai-prj/qr-web` by
+default; set `QR_WEB_DIR` for another checkout. Finish with `npm run build` here.
+
 ### GitHub Pages limits
 
 Plain WebAssembly works. Features that need cross-origin isolation (`SharedArrayBuffer`, WASM threads)

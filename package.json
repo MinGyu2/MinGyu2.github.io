@@ -23,6 +23,7 @@
     "sync:exif-hud": "bash scripts/sync-exif-hud.sh",
     "sync:wasm-hash": "bash scripts/sync-wasm-hash.sh",
     "sync:audio-to-text": "bash scripts/sync-audio-to-text.sh",
+    "sync:qr-web": "bash scripts/sync-qr-web.sh",
     "sync:image-to-text": "bash scripts/sync-image-to-text.sh",
     "watch:image-to-text": "bash scripts/sync-image-to-text.sh --watch"
   },

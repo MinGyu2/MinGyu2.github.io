@@ -1,0 +1,14 @@
+{
+  "title": "QR 코드 읽기·만들기",
+  "description": "이미지를 업로드하지 않고 브라우저 안에서 QR 코드를 읽고, 텍스트·URL·Wi-Fi·이메일·전화번호 QR 코드를 중앙 로고와 색상까지 설정해 SVG·PNG로 만드는 도구",
+  "version": "1.0.0",
+  "tags": [
+    "React",
+    "TypeScript",
+    "Web Worker",
+    "QR Code"
+  ],
+  "status": "available",
+  "entry": "index.html",
+  "requiresCrossOriginIsolation": false
+}
